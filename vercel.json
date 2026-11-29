@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/((?!proxy$).*)",
+      "destination": "/api/proxy?__nm_path=api/$1"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/proxy?__nm_path=health"
+    },
+    {
+      "source": "/((?!api/|.*\\.[a-zA-Z0-9]+$).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

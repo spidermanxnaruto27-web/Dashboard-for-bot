@@ -1,0 +1,9 @@
+{
+  "name": "never-more-dashboard",
+  "version": "2.0.0",
+  "private": true,
+  "description": "NEVER MORE Discord Bot Web Control Console (Vercel UI + Serverless API Proxy)",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
