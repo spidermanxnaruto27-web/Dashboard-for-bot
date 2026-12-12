@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEVER MORE — Security &amp; Control Deck</title>
+  <title>🌸 𝒁𝒐𝒚𝒂 — Sakura Owner &amp; Server Deck</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -11,66 +11,85 @@
 </head>
 <body>
   <div id="authGate" class="auth-gate hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-    <div class="auth-card">
-      <div class="auth-eyebrow">ACCESS VERIFICATION</div>
+    <div class="auth-card sakura-glass">
+      <div class="auth-eyebrow">🌸 SAKURA OWNER ACCESS</div>
       <h1 id="authTitle" class="auth-title">Console Authentication</h1>
-      <p class="auth-desc">Enter the configured dashboard key to unlock live server controls.</p>
+      <p class="auth-desc">Sign in with your administrator credentials to unlock full Bot Owner &amp; all-server controls.</p>
       <form id="authForm" class="auth-form">
-        <label class="field-label" for="authKeyInput">Dashboard Key</label>
-        <input id="authKeyInput" type="password" class="input-control" placeholder="Enter dashboard key" autocomplete="current-password" required />
+        <label class="field-label" for="authUserInput">Username</label>
+        <input id="authUserInput" type="text" class="input-control" placeholder="Enter username" autocomplete="username" required />
+        <label class="field-label" for="authKeyInput" style="margin-top:8px">Password</label>
+        <input id="authKeyInput" type="password" class="input-control" placeholder="Enter password" autocomplete="current-password" required />
         <div id="authError" class="inline-error hidden"></div>
-        <button type="submit" class="btn btn-white btn-full">Unlock Console</button>
+        <button type="submit" class="btn btn-white btn-full" style="margin-top:6px">Unlock Sakura Console</button>
       </form>
     </div>
   </div>
 
-  <!-- Atmospheric Stage Backdrop (Vertical Beam + Radial Horizon Glow) -->
+  <!-- Atmospheric Sakura Stage Backdrop (Cherry Blossom Glow + Falling Petals) -->
   <div class="stage-backdrop" aria-hidden="true">
     <div class="beam-aura"></div>
     <div class="beam-flare"></div>
     <div class="beam-shaft"></div>
     <svg class="orbital-reticle" viewBox="0 0 600 340" fill="none">
-      <circle cx="300" cy="285" r="220" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
-      <circle cx="300" cy="285" r="165" stroke="rgba(182,156,255,0.14)" stroke-width="1" stroke-dasharray="3 6" />
-      <circle cx="300" cy="285" r="115" stroke="rgba(255,255,255,0.07)" stroke-width="1" />
-      <circle cx="300" cy="120" r="2.5" fill="rgba(255,255,255,0.35)" />
-      <circle cx="145" cy="235" r="2" fill="rgba(182,156,255,0.4)" />
-      <circle cx="455" cy="235" r="2" fill="rgba(182,156,255,0.4)" />
+      <circle cx="300" cy="285" r="220" stroke="rgba(255,182,213,0.12)" stroke-width="1" />
+      <circle cx="300" cy="285" r="165" stroke="rgba(255,163,204,0.24)" stroke-width="1" stroke-dasharray="3 6" />
+      <circle cx="300" cy="285" r="115" stroke="rgba(255,220,235,0.13)" stroke-width="1" />
+      <circle cx="300" cy="120" r="3" fill="rgba(255,214,232,0.55)" />
+      <circle cx="145" cy="235" r="2.5" fill="rgba(255,163,204,0.6)" />
+      <circle cx="455" cy="235" r="2.5" fill="rgba(255,163,204,0.6)" />
     </svg>
+    <div id="sakuraPetalsLayer" class="sakura-petals-layer">
+      <span class="sakura-petal p1"></span>
+      <span class="sakura-petal p2"></span>
+      <span class="sakura-petal p3"></span>
+      <span class="sakura-petal p4"></span>
+      <span class="sakura-petal p5"></span>
+      <span class="sakura-petal p6"></span>
+      <span class="sakura-petal p7"></span>
+      <span class="sakura-petal p8"></span>
+      <span class="sakura-petal p9"></span>
+      <span class="sakura-petal p10"></span>
+    </div>
   </div>
 
   <!-- Top Floating Pill Navigation Bar -->
   <header class="top-header">
     <div class="header-inner">
-      <a href="#console" class="brand-mark-link" id="brandHomeLink" aria-label="NEVER MORE Home">
-        <svg class="nm-logo" viewBox="0 0 36 32" fill="none" aria-hidden="true">
-          <path d="M2 29L9.5 3H16.5L9 29H2Z" fill="url(#nmGradA)" />
-          <path d="M16.5 3L21.5 20.5L19 29L9.5 3H16.5Z" fill="#2A2238" />
-          <path d="M19.5 29L27 3H34L26.5 29H19.5Z" fill="url(#nmGradB)" />
+      <a href="#console" class="brand-mark-link" id="brandHomeLink" aria-label="𝒁𝒐𝒚𝒂 Home">
+        <svg class="nm-logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
           <defs>
-            <linearGradient id="nmGradA" x1="2" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse">
+            <linearGradient id="sakuraNavGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#FFFFFF" />
-              <stop offset="100%" stop-color="#B69CFF" />
-            </linearGradient>
-            <linearGradient id="nmGradB" x1="20" y1="3" x2="34" y2="29" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FFFFFF" />
-              <stop offset="100%" stop-color="#D7C8FF" />
+              <stop offset="52%" stop-color="#FFD1E4" />
+              <stop offset="100%" stop-color="#FF7EB6" />
             </linearGradient>
           </defs>
+          <path d="M20 4C23.5 9.5 23.5 14.5 20 18.5C16.5 14.5 16.5 9.5 20 4Z" fill="url(#sakuraNavGrad)" />
+          <path d="M35 15C29.5 14.5 25.5 16.5 22.5 20.5C27 21.5 31.5 20 35 15Z" fill="url(#sakuraNavGrad)" />
+          <path d="M29.5 33.5C27.5 28 24.5 24.5 20.5 22.5C21.5 27 24 31 29.5 33.5Z" fill="url(#sakuraNavGrad)" />
+          <path d="M10.5 33.5C16 31 18.5 27 19.5 22.5C15.5 24.5 12.5 28 10.5 33.5Z" fill="url(#sakuraNavGrad)" />
+          <path d="M5 15C8.5 20 13 21.5 17.5 20.5C14.5 16.5 10.5 14.5 5 15Z" fill="url(#sakuraNavGrad)" />
+          <circle cx="20" cy="20.5" r="2.8" fill="#FFF7FB" />
         </svg>
-        <span id="botBrandName" class="brand-wordmark">NEVER MORE</span>
+        <span id="botBrandName" class="brand-wordmark">𝒁𝒐𝒚𝒂</span>
+        <span class="sakura-chip-tag">SAKURA DECK</span>
       </a>
 
       <nav class="pill-nav" role="tablist" aria-label="Workspace Switcher">
-        <button class="pill-nav-link active" data-screen="servers" id="topServersNavBtn" type="button">Shared Servers</button>
+        <button class="pill-nav-link active" data-screen="servers" id="topServersNavBtn" type="button">All Servers</button>
+        <button class="pill-nav-link" data-screen="owner" id="topOwnerNavBtn" type="button">👑 Bot Owner Deck</button>
         <button class="pill-nav-link" data-screen="guild" id="topConsoleNavBtn" type="button">Server Console</button>
         <button class="btn btn-white pill-nav-cta" id="quickArmBtn" type="button">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          <span id="quickArmLabel">Configure Matrix</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span id="quickArmLabel">Quick Protect</span>
         </button>
       </nav>
 
       <div class="header-right">
+        <button id="quickPaletteBtn" class="pill-ghost-btn" type="button" title="Quick Search Everything (Ctrl+K)">
+          <span>⌘K Jump</span>
+        </button>
         <div class="live-status-pill">
           <span class="dot dot-up"></span>
           <span id="sidebarLatency" class="mono">--ms</span>
@@ -86,46 +105,53 @@
   <!-- Mobile Slide Drawer -->
   <div id="mobileDrawer" class="mobile-drawer hidden">
     <button class="pill-nav-link active" data-screen="servers" type="button">All Shared Servers</button>
-    <button class="pill-nav-link side-nav-item" data-tab="overview" type="button">Overview</button>
+    <button class="pill-nav-link" data-screen="owner" type="button">👑 Bot Owner Deck</button>
+    <button class="pill-nav-link side-nav-item" data-tab="overview" type="button">Overview &amp; Quick Setup</button>
     <button class="pill-nav-link side-nav-item" data-tab="antinuke" type="button">Anti-Nuke</button>
     <button class="pill-nav-link side-nav-item" data-tab="whitelist" type="button">Whitelist &amp; Owners</button>
     <button class="pill-nav-link side-nav-item" data-tab="automod" type="button">AutoMod</button>
+    <button class="pill-nav-link side-nav-item" data-tab="blacklist" type="button">Blacklist &amp; Quarantine</button>
     <button class="pill-nav-link side-nav-item" data-tab="moderation" type="button">Moderation Desk</button>
     <button class="pill-nav-link side-nav-item" data-tab="roles" type="button">Roles &amp; Verify</button>
+    <button class="pill-nav-link side-nav-item" data-tab="giveaways" type="button">Events &amp; Giveaways</button>
     <button class="pill-nav-link side-nav-item" data-tab="welcome" type="button">Welcome &amp; Bye</button>
     <button class="pill-nav-link side-nav-item" data-tab="announce" type="button">Announce &amp; Post</button>
     <button class="pill-nav-link side-nav-item" data-tab="music" type="button">Music &amp; Voice</button>
-    <button class="pill-nav-link side-nav-item" data-tab="extra" type="button">Extra</button>
-    <button class="pill-nav-link side-nav-item" data-tab="backups" type="button">Backups &amp; Logs</button>
-    <button class="pill-nav-link side-nav-item" data-tab="automation" type="button">Automation &amp; Bot</button>
+    <button class="pill-nav-link side-nav-item" data-tab="explorer" type="button">Server Explorer</button>
+    <button class="pill-nav-link side-nav-item" data-tab="extra" type="button">Extra Tools</button>
+    <button class="pill-nav-link side-nav-item" data-tab="backups" type="button">Backups &amp; 25 Logs</button>
+    <button class="pill-nav-link side-nav-item" data-tab="automation" type="button">Bot &amp; Automation</button>
+    <button class="pill-nav-link side-nav-item" data-tab="settings" type="button">Sakura Theme &amp; Settings</button>
   </div>
 
-  <!-- Hero Section (Editorial Split + Sculpted Crest Seated Above Console Frame) -->
+  <!-- Hero Section (Sakura Blossom Split + 5-Petal Crest) -->
   <section id="heroStage" class="hero-stage">
     <div class="hero-inner">
       <div class="hero-copy">
         <div class="hero-stat-pill">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-          <span id="heroStatBadge">39 Sentries · Loading guilds</span>
+          <span class="dot dot-sakura"></span>
+          <span id="heroStatBadge">🌸 Loading Bot &amp; Guild Telemetry...</span>
         </div>
 
         <h1 class="hero-headline">
-          Anti-Nuke &amp; Defense<br />
-          for High-Risk Servers
+          Sakura Control Deck<br />
+          for All Servers &amp; Owner
         </h1>
 
         <p class="hero-description">
-          Inspect all shared Discord servers below, enter any server to manage Anti-Nuke defense, AutoMod, Welcome &amp; Goodbye previews, 320kbps audio, and snapshot recovery from one console.
+          Manage every connected Discord server cleanly from one Sakura console — arm Anti-Nuke defense, control Bot Owner status &amp; No-Prefix VIPs, launch giveaways, broadcast across all guilds, or steer 320kbps music live.
         </p>
 
         <div class="hero-actions">
+          <button id="heroPrimaryBtn" class="btn btn-white-pill" type="button">
+            <span>Browse All Servers</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <button id="heroOwnerBtn" class="btn btn-sakura-pill" type="button">
+            <span>👑 Bot Owner Super Deck</span>
+          </button>
           <button id="heroSecondaryBtn" class="btn btn-dark-pill" type="button">
             <span>Open Server Panel</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </button>
-          <button id="heroPrimaryBtn" class="btn btn-white-pill" type="button">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17L17 7M9 7h8v8"/></svg>
-            <span>Browse All Servers</span>
           </button>
         </div>
       </div>
@@ -133,33 +159,48 @@
       <div class="hero-crest-col" aria-hidden="true">
         <div class="sculpted-crest-wrap">
           <div class="crest-glow-pool"></div>
-          <svg class="sculpted-crest-svg" viewBox="0 0 180 140" fill="none">
+          <svg class="sculpted-crest-svg" viewBox="0 0 200 180" fill="none">
             <defs>
-              <linearGradient id="crestLeft" x1="25" y1="10" x2="72" y2="132" gradientUnits="userSpaceOnUse">
+              <linearGradient id="sakuraPetalA" x1="100" y1="12" x2="100" y2="165" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#FFFFFF" />
-                <stop offset="48%" stop-color="#E7DCFF" />
-                <stop offset="100%" stop-color="#8A6ED8" />
+                <stop offset="50%" stop-color="#FFD1E6" />
+                <stop offset="100%" stop-color="#F472B6" />
               </linearGradient>
-              <linearGradient id="crestMid" x1="65" y1="15" x2="112" y2="128" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#4A346F" />
-                <stop offset="100%" stop-color="#171122" />
+              <linearGradient id="sakuraPetalB" x1="35" y1="35" x2="165" y2="155" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFE6F1" />
+                <stop offset="58%" stop-color="#FFB4D3" />
+                <stop offset="100%" stop-color="#DB2777" />
               </linearGradient>
-              <linearGradient id="crestRight" x1="106" y1="10" x2="155" y2="132" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#FFFFFF" />
-                <stop offset="55%" stop-color="#DFD2FF" />
-                <stop offset="100%" stop-color="#9E82EB" />
-              </linearGradient>
+              <radialGradient id="sakuraCore" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFF9FC" />
+                <stop offset="65%" stop-color="#FDE68A" />
+                <stop offset="100%" stop-color="#F472B6" />
+              </radialGradient>
             </defs>
-            <path d="M22 135L58 18H90L54 135H22Z" fill="url(#crestLeft)" />
-            <path d="M90 18L124 135H92L58 18H90Z" fill="url(#crestMid)" />
-            <path d="M94 135L130 18H162L126 135H94Z" fill="url(#crestRight)" />
+            <!-- Top Petal -->
+            <path d="M100 14C116 32 126 62 100 84C74 62 84 32 100 14Z" fill="url(#sakuraPetalA)" opacity="0.96" />
+            <!-- Right Upper Petal -->
+            <path d="M174 64C152 58 126 66 112 90C138 102 164 90 174 64Z" fill="url(#sakuraPetalB)" opacity="0.94" />
+            <!-- Right Lower Petal -->
+            <path d="M148 152C144 126 128 106 104 98C104 124 122 146 148 152Z" fill="url(#sakuraPetalA)" opacity="0.95" />
+            <!-- Left Lower Petal -->
+            <path d="M52 152C78 146 96 124 96 98C72 106 56 126 52 152Z" fill="url(#sakuraPetalB)" opacity="0.95" />
+            <!-- Left Upper Petal -->
+            <path d="M26 64C36 90 62 102 88 90C74 66 48 58 26 64Z" fill="url(#sakuraPetalA)" opacity="0.94" />
+            <!-- Stamen Filaments -->
+            <circle cx="100" cy="92" r="11" fill="url(#sakuraCore)" />
+            <circle cx="100" cy="74" r="2.2" fill="#FFFDF5" />
+            <circle cx="117" cy="87" r="2.2" fill="#FFFDF5" />
+            <circle cx="110" cy="107" r="2.2" fill="#FFFDF5" />
+            <circle cx="90" cy="107" r="2.2" fill="#FFFDF5" />
+            <circle cx="83" cy="87" r="2.2" fill="#FFFDF5" />
           </svg>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Floating Glass Hardware Frame: Server Directory Landing + Left-Sidebar Control Console -->
+  <!-- Floating Sakura Glass Hardware Frame -->
   <main id="console" class="console-shell">
     <div class="console-bezel">
       <div class="console-layout">
@@ -172,7 +213,7 @@
 
             <div class="sidebar-guild-card">
               <div class="sidebar-guild-head">
-                <div id="sidebarGuildAvatar" class="guild-avatar-sm">S</div>
+                <div id="sidebarGuildAvatar" class="guild-avatar-sm">🌸</div>
                 <div class="sidebar-guild-meta">
                   <div id="sidebarGuildName" class="sidebar-guild-name">Select Server</div>
                   <div id="sidebarGuildStats" class="sidebar-guild-sub mono">-- members</div>
@@ -183,12 +224,25 @@
             </div>
           </div>
 
-          <nav class="sidebar-nav" role="tablist" aria-label="Server Sections">
-            <div class="sidebar-section-label">SECURITY</div>
+          <div style="padding:0 4px 4px">
+            <label for="sidebarMenuSearch" class="sr-only">Find Category</label>
+            <input id="sidebarMenuSearch" type="search" class="input-control" style="padding:7px 10px;font-size:12.5px" placeholder="Search category or feature..." />
+          </div>
+
+          <nav class="sidebar-nav" role="tablist" aria-label="Dashboard Categories">
+            <div class="sidebar-section-label">🌸 BOT OWNER GLOBAL</div>
+            <button class="side-nav-item owner-nav-pill" data-tab="owner" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+              <span>Bot Owner Deck</span>
+            </button>
+
+            <div class="sidebar-section-label" style="margin-top:8px">DASHBOARD</div>
             <button class="side-nav-item active" data-tab="overview" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-              <span>Overview</span>
+              <span>Overview &amp; Easy Setup</span>
             </button>
+
+            <div class="sidebar-section-label" style="margin-top:8px">PROTECTION &amp; ACCESS</div>
             <button class="side-nav-item" data-tab="antinuke" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               <span>Anti-Nuke</span>
@@ -201,8 +255,12 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
               <span>AutoMod</span>
             </button>
+            <button class="side-nav-item" data-tab="blacklist" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+              <span>Blacklist &amp; Quarantine</span>
+            </button>
 
-            <div class="sidebar-section-label" style="margin-top:10px">MODERATION &amp; ROLES</div>
+            <div class="sidebar-section-label" style="margin-top:8px">MODERATION &amp; COMMUNITY</div>
             <button class="side-nav-item" data-tab="moderation" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
               <span>Moderation Desk</span>
@@ -211,8 +269,12 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
               <span>Roles &amp; Verify</span>
             </button>
+            <button class="side-nav-item" data-tab="giveaways" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+              <span>Events &amp; Giveaways</span>
+            </button>
 
-            <div class="sidebar-section-label" style="margin-top:10px">COMMUNITY &amp; MEDIA</div>
+            <div class="sidebar-section-label" style="margin-top:8px">MESSAGES &amp; MEDIA</div>
             <button class="side-nav-item" data-tab="welcome" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               <span>Welcome &amp; Bye</span>
@@ -226,18 +288,26 @@
               <span>Music &amp; Voice</span>
             </button>
 
-            <div class="sidebar-section-label" style="margin-top:10px">EXTRA &amp; SYSTEM</div>
+            <div class="sidebar-section-label" style="margin-top:8px">SERVER &amp; SYSTEM</div>
+            <button class="side-nav-item" data-tab="explorer" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+              <span>Server Explorer</span>
+            </button>
             <button class="side-nav-item" data-tab="extra" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-              <span>Extra</span>
+              <span>Extra Tools</span>
             </button>
             <button class="side-nav-item" data-tab="backups" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-              <span>Backups &amp; Logs</span>
+              <span>Backups &amp; 25 Logs</span>
             </button>
             <button class="side-nav-item" data-tab="automation" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              <span>Automation &amp; Bot</span>
+              <span>Bot &amp; Automation</span>
+            </button>
+            <button class="side-nav-item" data-tab="settings" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <span>Sakura &amp; Settings</span>
             </button>
           </nav>
 
@@ -253,9 +323,10 @@
           <div class="console-toolbar">
             <div class="toolbar-left">
               <div class="toolbar-title-meta">
-                <span id="pageTitle" class="toolbar-view-title">Shared Servers</span>
+                <span id="pageTitle" class="toolbar-view-title">All Shared Servers</span>
                 <span id="sidebarUptime" class="toolbar-uptime mono">Uptime --</span>
               </div>
+              <span id="ownerModePill" class="badge badge-accent">🌸 FULL OWNER ACCESS</span>
             </div>
 
             <div class="toolbar-right">
@@ -263,7 +334,7 @@
                 <button type="button" class="seg-btn active" data-range="7d">7D</button>
                 <button type="button" class="seg-btn" data-range="24h">24H</button>
               </div>
-              <div class="segmented" id="viewStateSwitcher" aria-label="View State">
+              <div class="segmented hidden" id="viewStateSwitcher" aria-label="View State">
                 <button type="button" class="seg-btn active" data-state="live">Live</button>
                 <button type="button" class="seg-btn" data-state="loading">Load</button>
                 <button type="button" class="seg-btn" data-state="empty">Empty</button>
@@ -276,14 +347,71 @@
           </div>
 
           <div id="mainContent" class="console-body">
-            <!-- Active view rendered dynamically by app.js -->
+            <!-- Active view rendered dynamically by app.js & ownerSuite.js -->
           </div>
         </div>
       </div>
     </div>
   </main>
 
+  <!-- Quick Jump Command Palette (Ctrl+K) -->
+  <div id="quickPaletteModal" class="auth-gate hidden" role="dialog" aria-modal="true" aria-labelledby="qpTitle">
+    <div class="auth-card palette-card sakura-glass">
+      <div class="card-header" style="margin-bottom:10px">
+        <div>
+          <div class="auth-eyebrow">🌸 INSTANT NAVIGATION</div>
+          <h2 id="qpTitle" class="auth-title" style="margin:2px 0 0">Quick Jump to Anything</h2>
+        </div>
+        <button id="qpCloseBtn" type="button" class="btn btn-secondary btn-sm">Esc</button>
+      </div>
+      <input id="qpSearchInput" type="search" class="input-control" placeholder="Type server name, feature (e.g. giveaway, no-prefix, backup, music)..." />
+      <div id="qpResults" class="qp-results"></div>
+    </div>
+  </div>
+
+  <!-- Emoji Picker Modal -->
+  <div id="emojiPickerModal" class="auth-gate hidden" role="dialog" aria-modal="true" aria-labelledby="epModalTitle">
+    <div class="auth-card emoji-modal-card sakura-glass">
+      <div class="card-header" style="margin-bottom:10px">
+        <div>
+          <div class="auth-eyebrow">CUSTOM SERVER EMOJIS</div>
+          <h2 id="epModalTitle" class="auth-title" style="margin:2px 0 0">Emoji Picker &amp; Importer</h2>
+        </div>
+        <button id="epCloseBtn" type="button" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:10px">
+        <div class="field-group">
+          <label class="field-label" for="epGuildSelect">Pick Shared Server</label>
+          <select id="epGuildSelect" class="select-control">
+            <option value="">All Bot Servers</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="epServerIdInput">Or Enter Any Server ID</label>
+          <div class="action-strip">
+            <input id="epServerIdInput" class="input-control mono" placeholder="Server ID (17-20 digits)" />
+            <button id="epLoadBtn" type="button" class="btn btn-primary btn-sm">Load</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="epStatusText" class="card-subtitle" style="margin-bottom:8px">Click any emoji below to insert it into your message.</div>
+      <div id="epGrid" class="emoji-grid"></div>
+
+      <div class="field-group" style="margin-top:14px;border-top:1px solid var(--border-hairline);padding-top:12px">
+        <label class="field-label" for="epImportInput">Import External Server Emojis (Even if Bot Is Not In That Server)</label>
+        <div class="action-strip">
+          <input id="epImportInput" class="input-control mono" placeholder="Paste <:name:id>, <a:name:id>, Emoji ID, or cdn.discordapp.com/emojis/... URL" />
+          <button id="epImportBtn" type="button" class="btn btn-secondary btn-sm">Import</button>
+        </div>
+      </div>
+      <div id="epSavedGrid" class="emoji-grid" style="margin-top:8px"></div>
+    </div>
+  </div>
+
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
   <script src="/app.js"></script>
+  <script src="/ownerSuite.js"></script>
 </body>
 </html>

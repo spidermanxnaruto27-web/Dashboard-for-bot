@@ -13,6 +13,10 @@
     searchQuery: "",
     overview: null,
     detail: null,
+    ownerOverview: null,
+    ownerSubTab: "identity",
+    explorerSubTab: "channels",
+    guildQuickFilter: "all",
     errorMessage: "",
     requiresAuth: false
   };
@@ -20,19 +24,24 @@
   const els = {
     authGate: document.getElementById("authGate"),
     authForm: document.getElementById("authForm"),
+    authUserInput: document.getElementById("authUserInput"),
     authKeyInput: document.getElementById("authKeyInput"),
     authError: document.getElementById("authError"),
     logoutBtn: document.getElementById("logoutBtn"),
+    sidebarMenuSearch: document.getElementById("sidebarMenuSearch"),
     mobileNavBtn: document.getElementById("mobileNavBtn"),
     mobileDrawer: document.getElementById("mobileDrawer"),
     brandHomeLink: document.getElementById("brandHomeLink"),
     topServersNavBtn: document.getElementById("topServersNavBtn"),
+    topOwnerNavBtn: document.getElementById("topOwnerNavBtn"),
     topConsoleNavBtn: document.getElementById("topConsoleNavBtn"),
     botBrandName: document.getElementById("botBrandName"),
     heroStage: document.getElementById("heroStage"),
     heroStatBadge: document.getElementById("heroStatBadge"),
     heroSecondaryBtn: document.getElementById("heroSecondaryBtn"),
+    heroOwnerBtn: document.getElementById("heroOwnerBtn"),
     heroPrimaryBtn: document.getElementById("heroPrimaryBtn"),
+    quickPaletteBtn: document.getElementById("quickPaletteBtn"),
     quickArmBtn: document.getElementById("quickArmBtn"),
     quickArmLabel: document.getElementById("quickArmLabel"),
     guildSidebar: document.getElementById("guildSidebar"),
@@ -54,18 +63,23 @@
   };
 
   const TAB_TITLES = {
-    overview: "Overview",
+    owner: "👑 Bot Owner Super Deck",
+    overview: "Overview & Easy Setup",
     antinuke: "Anti-Nuke Defense",
-    whitelist: "Whitelist & Owners",
+    whitelist: "Whitelist, Owners & No-Prefix",
     automod: "AutoMod Engine",
+    blacklist: "Blacklist & Quarantine",
     moderation: "Moderation Desk",
     roles: "Roles & Verification",
+    giveaways: "Events & Giveaways",
     welcome: "Welcome & Goodbye",
     announce: "Announcement Composer",
     music: "Music & Voice",
+    explorer: "Server Explorer",
     extra: "Extra Server Tools",
-    backups: "Backups & Logs",
-    automation: "Automation & Setup"
+    backups: "Backups & 25 Audit Logs",
+    automation: "Bot & Automation",
+    settings: "Sakura Theme & Settings"
   };
 
   function esc(val) {
@@ -171,6 +185,7 @@
     const roleMap = vars.roleMap || {};
 
     const substituted = String(rawText)
+      .replace(/<(a?):([a-zA-Z0-9_]+):(\d+)>/g, (_m, a, n, id) => `[[EM:${a ? "1" : "0"}:${n}:${id}]]`)
       .replace(/<#(\d+)>/g, (_m, cid) => `[[CH:${cid}]]`)
       .replace(/<@&(\d+)>/g, (_m, rid) => `[[RL:${rid}]]`)
       .replace(/\{[ \t]*(user|mention|member|user\.mention|member\.mention)[ \t]*\}/gi, "__DC_MENTION__")
@@ -187,6 +202,8 @@
       .replace(/\{[ \t]*(time)[ \t]*\}/gi, new Date().toLocaleTimeString());
 
     return esc(substituted)
+      .replace(/\[\[EM:([01]):([a-zA-Z0-9_]+):(\d+)\]\]/g, (_m, a, n, id) => `<img class="dc-custom-emoji" src="https://cdn.discordapp.com/emojis/${id}.${a === "1" ? "gif" : "png"}?size=48" alt=":${esc(n)}:" title=":${esc(n)}:" />`)
+      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label, url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#00a8fc;text-decoration:none;font-weight:500">${label}</a>`)
       .replace(/\[\[CH:(\d+)\]\]/g, (_m, cid) => `<span class="dc-mention">${esc(chanMap[cid] || `#channel-${cid.slice(-4)}`)}</span>`)
       .replace(/\[\[RL:(\d+)\]\]/g, (_m, rid) => `<span class="dc-mention">@${esc(roleMap[rid] || "Role")}</span>`)
       .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
@@ -214,7 +231,155 @@
         insertAtBoxCursor(document.getElementById(btn.dataset.insertBox), btn.dataset.insertTag || "");
       });
     });
+    document.querySelectorAll("[data-emoji-box]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openEmojiPicker(btn.dataset.emojiBox);
+      });
+    });
   }
+
+  let _emojiTargetBoxId = null;
+
+  function getSavedExternalEmojis() {
+    try {
+      const list = JSON.parse(localStorage.getItem("nm_saved_emojis") || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function renderSavedExternalEmojis() {
+    const grid = document.getElementById("epSavedGrid");
+    if (!grid) return;
+    const saved = getSavedExternalEmojis();
+    if (saved.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1;color:var(--text-muted);font-size:12px">No imported external emojis yet.</div>`;
+      return;
+    }
+    grid.innerHTML = saved
+      .map(
+        (em, idx) => `
+          <button type="button" class="emoji-tile" data-pick-emoji="${esc(em.tag)}" title="${esc(em.tag)}">
+            <img src="${esc(em.url)}" alt="${esc(em.name)}" loading="lazy" />
+            <span class="emoji-tile-name">${esc(em.name)}</span>
+            <span class="emoji-tile-rm" data-rm-saved-emoji="${idx}" title="Remove">x</span>
+          </button>`
+      )
+      .join("");
+    grid.querySelectorAll("[data-pick-emoji]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        if (e.target?.dataset?.rmSavedEmoji !== undefined) {
+          e.stopPropagation();
+          const next = getSavedExternalEmojis().filter((_x, i) => i !== Number(e.target.dataset.rmSavedEmoji));
+          localStorage.setItem("nm_saved_emojis", JSON.stringify(next));
+          renderSavedExternalEmojis();
+          return;
+        }
+        if (_emojiTargetBoxId) {
+          insertAtBoxCursor(document.getElementById(_emojiTargetBoxId), btn.dataset.pickEmoji);
+        }
+        document.getElementById("emojiPickerModal")?.classList.add("hidden");
+      });
+    });
+  }
+
+  async function loadServerEmojis(guildId = "") {
+    const grid = document.getElementById("epGrid");
+    const status = document.getElementById("epStatusText");
+    if (!grid || !status) return;
+    status.textContent = "Loading server emojis...";
+    grid.innerHTML = "";
+    try {
+      const res = await api(`/api/emojis/lookup${guildId ? `?guildId=${encodeURIComponent(guildId)}` : ""}`);
+      if (!res.inGuild && res.notice) {
+        status.textContent = res.notice;
+        grid.innerHTML = `<div style="grid-column:1/-1;color:var(--text-muted);font-size:12.5px">No server emoji list available for ID ${esc(guildId)} because the bot is not in that server.</div>`;
+        return;
+      }
+      const list = Array.isArray(res.emojis) ? res.emojis : [];
+      status.textContent = list.length
+        ? `Showing ${list.length} emoji(s) from ${res.guildName || "server"} — click any emoji to insert.`
+        : `No custom emojis found in ${res.guildName || "this server"}.`;
+      grid.innerHTML = list
+        .map(
+          (em) => `
+            <button type="button" class="emoji-tile" data-pick-emoji="${esc(em.tag)}" title="${esc(em.tag)}">
+              <img src="${esc(em.url)}" alt="${esc(em.name)}" loading="lazy" />
+              <span class="emoji-tile-name">${esc(em.name)}</span>
+            </button>`
+        )
+        .join("");
+      grid.querySelectorAll("[data-pick-emoji]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (_emojiTargetBoxId) {
+            insertAtBoxCursor(document.getElementById(_emojiTargetBoxId), btn.dataset.pickEmoji);
+          }
+          document.getElementById("emojiPickerModal")?.classList.add("hidden");
+        });
+      });
+    } catch (err) {
+      status.textContent = err.message || "Failed to load emojis.";
+    }
+  }
+
+  function openEmojiPicker(targetBoxId) {
+    _emojiTargetBoxId = targetBoxId;
+    const modal = document.getElementById("emojiPickerModal");
+    const sel = document.getElementById("epGuildSelect");
+    const idInput = document.getElementById("epServerIdInput");
+    if (!modal || !sel) return;
+    const guilds = state.overview?.guilds || [];
+    sel.innerHTML =
+      `<option value="">All Bot Servers</option>` +
+      guilds.map((g) => `<option value="${esc(g.id)}">${esc(g.name)} (${esc(g.id)})</option>`).join("");
+    const currentGuildId = state.detail?.guild?.id || "";
+    if (currentGuildId && guilds.some((g) => g.id === currentGuildId)) {
+      sel.value = currentGuildId;
+      if (idInput) idInput.value = currentGuildId;
+    }
+    renderSavedExternalEmojis();
+    modal.classList.remove("hidden");
+    loadServerEmojis(sel.value);
+  }
+
+  document.getElementById("epCloseBtn")?.addEventListener("click", () => {
+    document.getElementById("emojiPickerModal")?.classList.add("hidden");
+  });
+  document.getElementById("epGuildSelect")?.addEventListener("change", (e) => {
+    const idInput = document.getElementById("epServerIdInput");
+    if (idInput) idInput.value = e.target.value;
+    loadServerEmojis(e.target.value);
+  });
+  document.getElementById("epLoadBtn")?.addEventListener("click", () => {
+    const rawId = document.getElementById("epServerIdInput")?.value.trim() || "";
+    loadServerEmojis(rawId);
+  });
+  document.getElementById("epImportBtn")?.addEventListener("click", () => {
+    const input = document.getElementById("epImportInput");
+    const raw = (input?.value || "").trim();
+    if (!raw) return toast("Paste <:name:id>, <a:name:id>, Emoji ID, or emoji URL.", "error");
+    const found = [];
+    for (const m of raw.matchAll(/<(a?):([a-zA-Z0-9_]+):(\d{17,20})>/g)) {
+      found.push({ id: m[3], name: m[2], animated: Boolean(m[1]), tag: m[0], url: `https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? "gif" : "png"}?size=64` });
+    }
+    for (const m of raw.matchAll(/cdn\.discordapp\.com\/emojis\/(\d{17,20})\.(gif|png|webp)/gi)) {
+      const anim = m[2].toLowerCase() === "gif";
+      if (!found.some((x) => x.id === m[1])) {
+        found.push({ id: m[1], name: `emoji_${m[1].slice(-4)}`, animated: anim, tag: `<${anim ? "a" : ""}:emoji_${m[1].slice(-4)}:${m[1]}>`, url: `https://cdn.discordapp.com/emojis/${m[1]}.${anim ? "gif" : "png"}?size=64` });
+      }
+    }
+    if (found.length === 0 && /^\d{17,20}$/.test(raw)) {
+      found.push({ id: raw, name: `emoji_${raw.slice(-4)}`, animated: false, tag: `<:emoji_${raw.slice(-4)}:${raw}>`, url: `https://cdn.discordapp.com/emojis/${raw}.png?size=64` });
+    }
+    if (found.length === 0) return toast("No valid Discord emoji tag, ID, or URL found.", "error");
+    const existing = getSavedExternalEmojis();
+    const merged = [...found.filter((f) => !existing.some((e) => e.id === f.id)), ...existing].slice(0, 60);
+    localStorage.setItem("nm_saved_emojis", JSON.stringify(merged));
+    if (input) input.value = "";
+    renderSavedExternalEmojis();
+    toast(`Imported ${found.length} external emoji(s). Click to insert!`);
+  });
 
   function bindColorSync(hexInputId, pickerId, onSync) {
     const hexEl = document.getElementById(hexInputId);
@@ -339,17 +504,17 @@
     authorAvatar = null,
     title = "",
     body = "",
-    accentColor = "#B69CFF",
+    accentColor = "#FAB4CC",
     thumbnailSrc = null,
     thumbnailFallback = "",
     imageUrl = "",
     footer = "",
     buttonLabel = "",
-    botName = "NEVER MORE",
+    botName = "𝒁𝒐𝒚𝒂",
     botAvatar = null,
     vars = {}
   }) {
-    const safeColor = /^#[0-9a-f]{6}$/i.test(String(accentColor || "").trim()) ? String(accentColor).trim() : "#B69CFF";
+    const safeColor = /^#[0-9a-f]{6}$/i.test(String(accentColor || "").trim()) ? String(accentColor).trim() : "#FAB4CC";
     const formattedOuter = outerMsg ? renderDiscordMarkdown(outerMsg, vars) : "";
     const outerHtml = formattedOuter ? `<div class="dc-outer-msg">${formattedOuter}</div>` : "";
     const formattedTitle = title ? renderDiscordMarkdown(title, vars) : "";
@@ -366,7 +531,7 @@
         <div class="dc-bot-avatar">
           ${botAvatar ? `<img src="${esc(botAvatar)}" alt="" />` : esc((botName || "N").slice(0, 1).toUpperCase())}
         </div>
-        <span class="dc-bot-name">${esc(botName || "NEVER MORE")}</span>
+        <span class="dc-bot-name">${esc(botName || "𝒁𝒐𝒚𝒂")}</span>
         <span class="dc-app-tag">APP</span>
         <span class="dc-msg-ts">Today</span>
       </div>
@@ -474,7 +639,7 @@
     }
   }
 
-  async function loadDashboardData({ silent = false } = {}) {
+  async function loadDashboardData({ silent = false, poll = false } = {}) {
     if (!silent && state.viewMode === "live") {
       renderLoading();
     }
@@ -498,11 +663,15 @@
 
       const activeEl = document.activeElement;
       const isEditing =
-        silent &&
+        poll &&
         activeEl &&
         els.mainContent?.contains(activeEl) &&
         ["INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName);
-      if (!isEditing) {
+      const modalOpen = !document.getElementById("emojiPickerModal")?.classList.contains("hidden");
+      const isLiveTelemetryTab =
+        state.viewScreen === "guild" && ["overview", "backups"].includes(state.activeTab);
+
+      if (!poll || (!isEditing && !modalOpen && isLiveTelemetryTab)) {
         renderCurrentTab();
       }
     } catch (err) {
@@ -519,7 +688,8 @@
     els.guildSidebar?.classList.toggle("hidden", !inGuild);
 
     els.topServersNavBtn?.classList.toggle("active", !inGuild);
-    els.topConsoleNavBtn?.classList.toggle("active", inGuild);
+    els.topOwnerNavBtn?.classList.toggle("active", inGuild && state.activeTab === "owner");
+    els.topConsoleNavBtn?.classList.toggle("active", inGuild && state.activeTab !== "owner");
     els.rangeSelector?.classList.toggle("hidden", !inGuild || state.activeTab !== "overview");
 
     document.querySelectorAll(".side-nav-item").forEach((n) => {
@@ -527,12 +697,14 @@
     });
     const drawerServersBtn = els.mobileDrawer?.querySelector('[data-screen="servers"]');
     if (drawerServersBtn) drawerServersBtn.classList.toggle("active", !inGuild);
+    const drawerOwnerBtn = els.mobileDrawer?.querySelector('[data-screen="owner"]');
+    if (drawerOwnerBtn) drawerOwnerBtn.classList.toggle("active", inGuild && state.activeTab === "owner");
 
     els.pageTitle.textContent = inGuild ? (TAB_TITLES[state.activeTab] || "Overview") : "All Shared Servers";
     const ov = state.overview;
     if (!ov) return;
 
-    els.botBrandName.textContent = ov.bot?.name || "NEVER MORE";
+    els.botBrandName.textContent = ov.bot?.name || "𝒁𝒐𝒚𝒂";
     els.sidebarLatency.textContent = `${ov.bot?.wsPing ?? "--"}ms`;
     els.sidebarUptime.textContent = `Uptime ${formatDuration(ov.bot?.uptimeMs || 0)}`;
 
@@ -674,7 +846,7 @@
     }
 
     const guilds = state.overview.guilds || [];
-    if (guilds.length === 0 && state.activeTab !== "overview") {
+    if (guilds.length === 0 && !["overview", "owner", "settings"].includes(state.activeTab)) {
       return renderEmptyState(
         "No Connected Discord Servers",
         "Invite the bot to a server and refresh to configure Anti-Nuke, AutoMod, Audio, and Backups."
@@ -682,6 +854,8 @@
     }
 
     switch (state.activeTab) {
+      case "owner":
+        return window.ZoyaOwnerSuite?.renderOwnerDeck ? window.ZoyaOwnerSuite.renderOwnerDeck() : renderLoading();
       case "overview":
         return renderOverview();
       case "antinuke":
@@ -690,22 +864,30 @@
         return renderWhitelist();
       case "automod":
         return renderAutoMod();
+      case "blacklist":
+        return window.ZoyaOwnerSuite?.renderBlacklist ? window.ZoyaOwnerSuite.renderBlacklist() : renderLoading();
       case "moderation":
         return renderModeration();
       case "roles":
         return renderRolesVerify();
+      case "giveaways":
+        return window.ZoyaOwnerSuite?.renderGiveaways ? window.ZoyaOwnerSuite.renderGiveaways() : renderLoading();
       case "welcome":
         return renderWelcomeStudio();
       case "announce":
         return renderAnnounce();
       case "music":
         return renderMusic();
+      case "explorer":
+        return window.ZoyaOwnerSuite?.renderExplorer ? window.ZoyaOwnerSuite.renderExplorer() : renderLoading();
       case "extra":
         return renderExtra();
       case "backups":
         return renderBackups();
       case "automation":
         return renderAutomation();
+      case "settings":
+        return renderWebsiteSettings();
       default:
         return renderOverview();
     }
@@ -716,22 +898,42 @@
     const guilds = ov.guilds || [];
     const totalMembers = guilds.reduce((sum, g) => sum + Number(g.memberCount || 0), 0);
     const armedCount = guilds.filter((g) => g.antinukeEnabled).length;
+    const musicLiveCount = guilds.filter((g) => g.musicActive).length;
     const q = (state.guildFilterQuery || "").trim().toLowerCase();
-    const visibleGuilds = !q
-      ? guilds
-      : guilds.filter((g) => g.name.toLowerCase().includes(q) || g.id.includes(q));
+    const qf = state.guildQuickFilter || "all";
+    const visibleGuilds = guilds.filter((g) => {
+      if (q && !g.name.toLowerCase().includes(q) && !g.id.includes(q)) return false;
+      if (qf === "unarmed") return !g.antinukeEnabled;
+      if (qf === "music") return Boolean(g.musicActive || g.is247);
+      if (qf === "locked") return Boolean(g.isLockedDown);
+      return true;
+    });
 
     els.mainContent.innerHTML = `
       <section class="card">
-        <div class="card-header" style="margin-bottom:0">
+        <div class="card-header">
           <div>
-            <h2 class="card-title">Shared Discord Servers (${guilds.length})</h2>
+            <h2 class="card-title">🌸 All Connected Discord Servers (${guilds.length})</h2>
             <p class="card-subtitle">
-              Select a server to open its left-sidebar management console · ${totalMembers.toLocaleString("en-US")} total members · ${armedCount}/${guilds.length} Anti-Nuke armed
+              ${totalMembers.toLocaleString("en-US")} members · ${armedCount}/${guilds.length} Anti-Nuke armed · ${musicLiveCount} active music sessions
             </p>
           </div>
           <div class="action-strip">
-            <input id="serverSearchInput" class="input-control" style="width:240px" placeholder="Filter by server name or ID..." value="${esc(state.guildFilterQuery)}" />
+            <input id="serverSearchInput" class="input-control" style="width:230px" placeholder="Search server name or ID..." value="${esc(state.guildFilterQuery)}" />
+            <button id="dirOwnerDeckBtn" type="button" class="btn btn-primary btn-sm">👑 Bot Owner Deck</button>
+          </div>
+        </div>
+
+        <div class="table-toolbar" style="margin-bottom:0">
+          <div class="filter-pills" id="guildQuickFilterPills">
+            <button type="button" class="pill-btn ${qf === "all" ? "active" : ""}" data-gqf="all">All (${guilds.length})</button>
+            <button type="button" class="pill-btn ${qf === "unarmed" ? "active" : ""}" data-gqf="unarmed">Needs Protection (${guilds.filter((g) => !g.antinukeEnabled).length})</button>
+            <button type="button" class="pill-btn ${qf === "music" ? "active" : ""}" data-gqf="music">Music / 24-7 (${guilds.filter((g) => g.musicActive || g.is247).length})</button>
+            <button type="button" class="pill-btn ${qf === "locked" ? "active" : ""}" data-gqf="locked">Locked (${guilds.filter((g) => g.isLockedDown).length})</button>
+          </div>
+          <div class="action-strip">
+            <button id="dirArmAllBtn" type="button" class="btn btn-secondary btn-sm">Arm Security (All Servers)</button>
+            <button id="dirBroadcastBtn" type="button" class="btn btn-secondary btn-sm">Global Broadcast</button>
           </div>
         </div>
       </section>
@@ -745,7 +947,7 @@
           : visibleGuilds.length === 0
           ? `<div class="state-panel">
                <h2 class="state-title">No Matching Servers</h2>
-               <p class="state-desc">No shared servers match "${esc(state.guildFilterQuery)}".</p>
+               <p class="state-desc">No shared servers match this filter.</p>
              </div>`
           : `<section class="server-grid" aria-label="Shared Servers List">
                ${visibleGuilds
@@ -760,7 +962,7 @@
                      </div>
                      <div class="server-card-info">
                        <div class="server-card-name">${esc(g.name)}</div>
-                       <div class="server-card-id mono">ID ${esc(g.id)}</div>
+                       <div class="server-card-id mono">ID ${esc(g.id)}${g.ownerTag ? ` · ${esc(g.ownerTag)}` : ""}</div>
                      </div>
                      ${
                        g.isLockedDown
@@ -779,17 +981,21 @@
                        <span class="server-metric-lbl">Channels</span>
                      </div>
                      <div class="server-metric-cell">
-                       <span class="server-metric-val">${Number(g.roleCount || 0)}</span>
-                       <span class="server-metric-lbl">Roles</span>
+                       <span class="server-metric-val">${Number(g.logsCount || 0)}/25</span>
+                       <span class="server-metric-lbl">Audit Logs</span>
                      </div>
                    </div>
 
-                   <div class="server-card-foot">
+                   <div class="server-card-foot" style="flex-wrap:wrap">
                      <div class="action-strip" style="gap:6px">
                        <span class="badge ${g.antinukeEnabled ? "badge-accent" : "badge-neutral"}">Anti-Nuke ${g.antinukeEnabled ? "ON" : "OFF"}</span>
                        <span class="badge ${g.automodEnabled ? "badge-up" : "badge-neutral"}">AutoMod ${g.automodEnabled ? "ON" : "OFF"}</span>
+                       ${g.musicActive ? `<span class="badge badge-accent">MUSIC LIVE</span>` : ""}
                      </div>
-                     <span class="btn ${isSelected ? "btn-white" : "btn-secondary"} btn-sm">Open Panel</span>
+                     <div class="action-strip" style="gap:6px">
+                       <button type="button" class="btn btn-secondary btn-sm" data-quick-arm-guild="${esc(g.id)}" title="1-Click Arm Anti-Nuke, AutoMod & Logs">Quick Arm</button>
+                       <span class="btn ${isSelected ? "btn-white" : "btn-secondary"} btn-sm">Open</span>
+                     </div>
                    </div>
                  </article>`;
                  })
@@ -798,13 +1004,60 @@
       }
     `;
 
+    document.getElementById("dirOwnerDeckBtn")?.addEventListener("click", () => {
+      state.ownerSubTab = "identity";
+      enterServer(state.selectedGuildId || guilds[0]?.id, "owner", { scroll: false });
+    });
+    document.getElementById("dirBroadcastBtn")?.addEventListener("click", () => {
+      state.ownerSubTab = "broadcast";
+      enterServer(state.selectedGuildId || guilds[0]?.id, "owner", { scroll: false });
+    });
+    document.getElementById("dirArmAllBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("dirArmAllBtn");
+      btn.disabled = true;
+      btn.textContent = "Arming All...";
+      try {
+        const res = await api("/api/owner/bulk-action", { method: "POST", body: { action: "arm_all", preset: "balanced" } });
+        toast(res.message || "Armed protection across all servers.");
+        loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+        btn.disabled = false;
+        btn.textContent = "Arm Security (All Servers)";
+      }
+    });
+
+    document.getElementById("guildQuickFilterPills")?.querySelectorAll("button").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.guildQuickFilter = b.dataset.gqf;
+        renderServersDirectory();
+      });
+    });
+
     document.getElementById("serverSearchInput")?.addEventListener("input", (e) => {
       state.guildFilterQuery = e.target.value;
       const needle = state.guildFilterQuery.trim().toLowerCase();
       document.querySelectorAll("[data-open-guild]").forEach((card) => {
         const gObj = guilds.find((item) => item.id === card.dataset.openGuild);
-        const hay = `${gObj?.name || ""} ${gObj?.id || ""}`.toLowerCase();
+        const hay = `${gObj?.name || ""} ${gObj?.id || ""} ${gObj?.ownerTag || ""}`.toLowerCase();
         card.style.display = !needle || hay.includes(needle) ? "" : "none";
+      });
+    });
+
+    document.querySelectorAll("[data-quick-arm-guild]").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        btn.disabled = true;
+        btn.textContent = "Arming...";
+        try {
+          const r = await api(`/api/owner/guild/${btn.dataset.quickArmGuild}/action`, { method: "POST", body: { action: "quick_setup" } });
+          toast(r.message || "Quick setup complete.");
+          loadDashboardData({ silent: true });
+        } catch (err) {
+          toast(err.message, "error");
+          btn.disabled = false;
+          btn.textContent = "Quick Arm";
+        }
       });
     });
 
@@ -822,14 +1075,34 @@
 
   function renderOverview() {
     const ov = state.overview;
+    const d = state.detail;
     const hero = ov.kpis.hero;
     const supporting = ov.kpis.supporting || [];
     const trend = ov.trendSeries || [];
     const breakdown = ov.categoryBreakdown || [];
     const events = ov.events || [];
     const maxBar = Math.max(1, ...breakdown.map((b) => b.count));
+    const logsCount = d ? Object.values(d.logs || {}).filter(Boolean).length : 0;
 
     els.mainContent.innerHTML = `
+      ${
+        d
+          ? `<div class="breadcrumb-bar">
+               <div class="breadcrumb-trail">
+                 <button type="button" class="breadcrumb-link" id="ovBackAllBtn">All Servers</button>
+                 <span>›</span>
+                 <strong>${esc(d.guild.name)}</strong>
+                 <span class="mono" style="color:var(--text-muted)">(${esc(d.guild.id)})</span>
+               </div>
+               <div class="action-strip">
+                 <button type="button" class="btn btn-primary btn-sm" id="ovQuickSetupBtn">🌸 1-Click Protect Server</button>
+                 <button type="button" class="btn ${d.guild.isLockedDown ? "btn-secondary" : "btn-danger"} btn-sm" id="ovLockdownBtn">${d.guild.isLockedDown ? "Lift Lockdown" : "Emergency Lockdown"}</button>
+                 <button type="button" class="btn btn-secondary btn-sm" id="ovDeployLogsBtn">Deploy 25 Logs (${logsCount}/25)</button>
+               </div>
+             </div>`
+          : ""
+      }
+
       <section class="kpi-grid" aria-label="Key Performance Indicators">
         <div class="card kpi-card kpi-hero">
           <div class="kpi-label">
@@ -857,6 +1130,54 @@
           .join("")}
       </section>
 
+      ${
+        d
+          ? `<section class="card">
+               <div class="card-header" style="margin-bottom:12px">
+                 <div>
+                   <h2 class="card-title">Easy Quick Jump &amp; Live Status</h2>
+                   <p class="card-subtitle">Jump directly to any server module or Bot Owner global control</p>
+                 </div>
+                 <button type="button" class="btn btn-secondary btn-sm" data-ov-jump="owner">👑 Bot Owner Deck</button>
+               </div>
+               <div class="quick-wizard-grid">
+                 <button type="button" class="quick-action-tile" data-ov-jump="antinuke">
+                   <div class="quick-action-head"><span>Anti-Nuke Defense</span><span class="badge ${d.antinuke?.enabled ? "badge-up" : "badge-neutral"}">${d.antinuke?.enabled ? "ARMED" : "OFF"}</span></div>
+                   <div class="quick-action-desc">39 security sentries &amp; auto-recovery</div>
+                 </button>
+                 <button type="button" class="quick-action-tile" data-ov-jump="automod">
+                   <div class="quick-action-head"><span>AutoMod Shield</span><span class="badge ${d.automod?.config?.enabled ? "badge-up" : "badge-neutral"}">${d.automod?.config?.enabled ? "ON" : "OFF"}</span></div>
+                   <div class="quick-action-desc">Spam, invite, scam link &amp; mention guard</div>
+                 </button>
+                 <button type="button" class="quick-action-tile" data-ov-jump="blacklist">
+                   <div class="quick-action-head"><span>Blacklist &amp; Words</span><span class="badge badge-accent">${(d.blacklist?.users?.length || 0) + (d.blacklist?.words?.length || 0)} Rules</span></div>
+                   <div class="quick-action-desc">Blocked users, words &amp; quarantine</div>
+                 </button>
+                 <button type="button" class="quick-action-tile" data-ov-jump="music">
+                   <div class="quick-action-head"><span>Music &amp; Voice</span><span class="badge ${d.music?.playing ? "badge-accent" : "badge-neutral"}">${d.music?.playing ? "PLAYING" : "IDLE"}</span></div>
+                   <div class="quick-action-desc">Stream music, DSP filters &amp; Owner VC</div>
+                 </button>
+                 <button type="button" class="quick-action-tile" data-ov-jump="giveaways">
+                   <div class="quick-action-head"><span>Events &amp; Giveaways</span><span class="badge badge-accent">${(d.giveaways || []).filter((g) => !g.ended).length} Live</span></div>
+                   <div class="quick-action-desc">Launch giveaways, temp roles &amp; warnings</div>
+                 </button>
+                 <button type="button" class="quick-action-tile" data-ov-jump="explorer">
+                   <div class="quick-action-head"><span>Server Explorer</span><span class="badge badge-neutral">${d.channels?.length || 0} Ch · ${d.roles?.length || 0} Roles</span></div>
+                   <div class="quick-action-desc">Browse &amp; edit channels, roles &amp; members</div>
+                 </button>
+                 <button type="button" class="quick-action-tile" data-ov-jump="welcome">
+                   <div class="quick-action-head"><span>Welcome &amp; Bye</span><span class="badge ${d.automation?.welcome?.enabled ? "badge-up" : "badge-neutral"}">${d.automation?.welcome?.enabled ? "ACTIVE" : "OFF"}</span></div>
+                   <div class="quick-action-desc">Edit join/leave cards with live preview</div>
+                 </button>
+                 <button type="button" class="quick-action-tile" data-ov-jump="backups">
+                   <div class="quick-action-head"><span>Backups &amp; 25 Logs</span><span class="badge badge-accent">${d.backups?.length || 0} Snaps</span></div>
+                   <div class="quick-action-desc">Full server snapshots &amp; ${logsCount}/25 log feeds</div>
+                 </button>
+               </div>
+             </section>`
+          : ""
+      }
+
       <section class="charts-grid" aria-label="Telemetry Charts">
         <div class="card">
           <div class="card-header">
@@ -865,8 +1186,8 @@
               <p class="card-subtitle">${state.range === "24h" ? "Two-hour intervals across past 24 hours" : "Daily intercepted events and recoveries across past 7 days"}</p>
             </div>
             <div class="chart-legend">
-              <span class="legend-item"><span class="legend-line" style="background:#b69cff"></span>Intercepted</span>
-              <span class="legend-item"><span class="legend-line" style="background:#656775"></span>Recovered</span>
+              <span class="legend-item"><span class="legend-line" style="background:var(--accent)"></span>Intercepted</span>
+              <span class="legend-item"><span class="legend-line" style="background:var(--text-muted)"></span>Recovered</span>
             </div>
           </div>
           <div id="lineChartContainer" class="line-chart-wrap"></div>
@@ -973,6 +1294,50 @@
 
     drawLineChart(document.getElementById("lineChartContainer"), trend);
 
+    document.getElementById("ovBackAllBtn")?.addEventListener("click", () => showServersDirectory({ scroll: false }));
+    document.querySelectorAll("[data-ov-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.ovJump, { scroll: false }));
+    });
+    document.getElementById("ovQuickSetupBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("ovQuickSetupBtn");
+      btn.disabled = true;
+      btn.textContent = "Arming...";
+      try {
+        const res = await api(`/api/guild/${d.guild.id}/quick-setup`, {
+          method: "POST",
+          body: { preset: "balanced", deployRoles: true, deployLogs: true, prefixPack: true }
+        });
+        toast(res.message || "Server fully armed.");
+        loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+        btn.disabled = false;
+        btn.textContent = "🌸 1-Click Protect Server";
+      }
+    });
+    document.getElementById("ovLockdownBtn")?.addEventListener("click", async () => {
+      try {
+        await api(`/api/guild/${d.guild.id}/lockdown`, { method: "POST", body: { enable: !d.guild.isLockedDown } });
+        toast(d.guild.isLockedDown ? "Lockdown lifted." : "Emergency lockdown active.");
+        loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+      }
+    });
+    document.getElementById("ovDeployLogsBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("ovDeployLogsBtn");
+      btn.disabled = true;
+      btn.textContent = "Deploying Logs...";
+      try {
+        const res = await api(`/api/guild/${d.guild.id}/logs/auto-deploy`, { method: "POST", body: {} });
+        toast(res.message || "Deployed 25 log channels.");
+        loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+        btn.disabled = false;
+      }
+    });
+
     document.getElementById("catFilterPills")?.querySelectorAll("button").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.categoryFilter = btn.dataset.cat;
@@ -1034,11 +1399,16 @@
       }
     });
 
+    const cs = getComputedStyle(document.documentElement);
+    const accentStroke = cs.getPropertyValue("--accent").trim() || "#ff9ec6";
+    const mutedStroke = cs.getPropertyValue("--text-muted").trim() || "#b08b9d";
+    const bgFill = cs.getPropertyValue("--bg-panel").trim() || "#170d14";
+
     const dotsBlocked = blockedPts
-      .map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#070609" stroke="#b69cff" stroke-width="1.8" />`)
+      .map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${esc(bgFill)}" stroke="${esc(accentStroke)}" stroke-width="1.8" />`)
       .join("");
     const dotsRestored = restoredPts
-      .map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="#070609" stroke="#656775" stroke-width="1.5" />`)
+      .map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${esc(bgFill)}" stroke="${esc(mutedStroke)}" stroke-width="1.5" />`)
       .join("");
 
     const hoverCols = series
@@ -1053,8 +1423,8 @@
       <svg viewBox="0 0 ${W} ${H}" class="line-chart-svg" preserveAspectRatio="none">
         ${gridLines}
         ${xLabels}
-        <path d="${toPath(restoredPts)}" fill="none" stroke="#656775" stroke-width="1.6" />
-        <path d="${toPath(blockedPts)}" fill="none" stroke="#b69cff" stroke-width="2" />
+        <path d="${toPath(restoredPts)}" fill="none" stroke="${esc(mutedStroke)}" stroke-width="1.6" />
+        <path d="${toPath(blockedPts)}" fill="none" stroke="${esc(accentStroke)}" stroke-width="2.2" />
         ${dotsRestored}
         ${dotsBlocked}
         <line id="chartHoverGuide" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="rgba(255,255,255,0.16)" stroke-width="1" visibility="hidden" />
@@ -1409,6 +1779,7 @@
           </div>
           <button id="addWhitelistBtn" type="button" class="btn btn-primary">Add to Whitelist</button>
           <button id="addExtraOwnerBtn" type="button" class="btn btn-secondary">Add Extra Owner</button>
+          <button id="addServerNoPrefixBtn" type="button" class="btn btn-secondary">+ No-Prefix VIP</button>
         </div>
       </section>
 
@@ -1432,6 +1803,17 @@
           </div>
           ${renderAccessRows(an.extraOwners, "data-rm-eo", "No designated extra owners.")}
         </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Server No-Prefix VIPs (${(d.noPrefixUsers || []).length})</h2>
+            <p class="card-subtitle">Members who can run commands without typing prefix in ${esc(d.guild.name)} (Bot Owner control)</p>
+          </div>
+          <button id="openOwnerNpBtn" type="button" class="btn btn-secondary btn-sm">Manage Global No-Prefix VIPs</button>
+        </div>
+        ${renderAccessRows(d.noPrefixUsers || [], "data-rm-srvnp", "No server-only No-Prefix VIPs added yet.")}
       </section>
 
       <section class="card">
@@ -1512,6 +1894,32 @@
     });
     document.getElementById("addExtraOwnerBtn")?.addEventListener("click", () => {
       updateAccess("eo", document.getElementById("addWhitelistId").value.trim(), false);
+    });
+    document.getElementById("addServerNoPrefixBtn")?.addEventListener("click", async () => {
+      const targetId = document.getElementById("addWhitelistId").value.trim();
+      if (!/^\d{17,20}$/.test(targetId)) return toast("Select a member or enter a valid Discord ID.", "error");
+      try {
+        await api(`/api/guild/${d.guild.id}/noprefix`, { method: "POST", body: { action: "add", targetId } });
+        toast("Server No-Prefix VIP granted.");
+        loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+      }
+    });
+    document.getElementById("openOwnerNpBtn")?.addEventListener("click", () => {
+      state.ownerSubTab = "access";
+      switchTab("owner", { scroll: false });
+    });
+    document.querySelectorAll("[data-rm-srvnp]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api(`/api/guild/${d.guild.id}/noprefix`, { method: "POST", body: { action: "remove", targetId: btn.dataset.rmSrvnp } });
+          toast("Server No-Prefix VIP removed.");
+          loadDashboardData({ silent: true });
+        } catch (e) {
+          toast(e.message, "error");
+        }
+      });
     });
 
     document.querySelectorAll("[data-rm-wl]").forEach((btn) => {
@@ -2130,7 +2538,7 @@
     const cmRoles = d.custommod?.roles || [];
     const ver = d.verification || { enabled: false, channelId: null, roleId: null };
     const permKeys = ["ban", "kick", "timeout", "clear", "warn", "vcmod"];
-    const swatches = ["#FFFFFF", "#B69CFF", "#34D399", "#60A5FA", "#FBBF24", "#F87171"];
+    const swatches = ["#FFFFFF", "#FAB4CC", "#D9467A", "#34D399", "#60A5FA", "#FBBF24", "#F87171"];
 
     els.mainContent.innerHTML = `
       <section class="split-grid">
@@ -2151,8 +2559,8 @@
             <div class="field-group">
               <label class="field-label" for="modRoleColor">Role Color</label>
               <div class="color-picker-wrap">
-                <input id="modRoleColorPicker" type="color" class="color-picker" value="#B69CFF" aria-label="Pick Role Color" />
-                <input id="modRoleColor" class="input-control mono" value="#B69CFF" maxlength="7" />
+                <input id="modRoleColorPicker" type="color" class="color-picker" value="#FAB4CC" aria-label="Pick Role Color" />
+                <input id="modRoleColor" class="input-control mono" value="#FAB4CC" maxlength="7" />
               </div>
               <div class="color-swatches">
                 ${swatches
@@ -2402,13 +2810,13 @@
         embed: true,
         title: titleVal,
         body: descVal,
-        accentColor: d.guild.accentColor || "#B69CFF",
+        accentColor: d.guild.accentColor || "#FAB4CC",
         thumbnailSrc: d.guild.icon || null,
         thumbnailFallback: d.guild.icon ? "" : d.guild.name.slice(0, 2).toUpperCase(),
         footer: `${d.guild.name} • Member Security`,
         buttonLabel: "Verify",
-        botName: d.guild.botNickname || state.overview?.bot?.name || "NEVER MORE",
-        botAvatar: state.overview?.bot?.avatar || null,
+        botName: d.guild.botNickname || state.overview?.bot?.name || "𝒁𝒐𝒚𝒂",
+        botAvatar: d.guild.botAvatar || state.overview?.bot?.avatar || null,
         vars: { serverName: d.guild.name, memberCount: d.guild.memberCount, guildId: d.guild.id }
       });
     };
@@ -2484,7 +2892,7 @@
     const editableRoles = d.roles.filter((r) => !r.managed);
     const chanMap = Object.fromEntries(d.channels.map((c) => [c.id, `#${c.name}`]));
     const roleMap = Object.fromEntries(d.roles.map((r) => [r.id, r.name]));
-    const swatches = ["#FFFFFF", "#B69CFF", "#34D399", "#60A5FA", "#FBBF24", "#F87171"];
+    const swatches = ["#FFFFFF", "#FAB4CC", "#D9467A", "#34D399", "#60A5FA", "#FBBF24", "#F87171"];
 
     const specs = [
       {
@@ -2499,12 +2907,12 @@
           classicEmbed: false,
           authorMember: false,
           outerMessage: "",
-          title: `Welcome to {server}`,
-          message: "Heyy! {user}\n\nWelcome to **{server}**!\nYou are our **{membercount_ordinal}** member.",
-          color: d.guild.accentColor || "#B69CFF",
+          title: `OFFICIAL WELCOME | {server}`,
+          message: "We are pleased to welcome {user} to **{server}**!\n\nYou are our **{membercount_ordinal}** member — make yourself at home, explore our channels, and connect with the community.\n\n*ONE COMMUNITY. GOOD VIBES. STRONGER TOGETHER.*\n\n— **{server} MANAGEMENT**",
+          color: d.guild.accentColor || "#FAB4CC",
           thumbnail: true,
           image: "",
-          footer: `${d.guild.name} • Member Onboarding`,
+          footer: "`{server} • Official Welcome`",
           pingRoleId: "",
           autoDeleteSec: 0,
           buttonLabel: "",
@@ -2514,13 +2922,24 @@
         },
         presets: [
           {
+            label: "Official Broadcast",
+            outerMessage: "",
+            title: "OFFICIAL WELCOME | {server}",
+            message: "We are pleased to welcome {user} to **{server}**!\n\nYou are our **{membercount_ordinal}** member — make yourself at home, explore our channels, and connect with the community.\n\n*ONE COMMUNITY. GOOD VIBES. STRONGER TOGETHER.*\n\n— **{server} MANAGEMENT**",
+            footer: "`{server} • Official Welcome`",
+            formatMode: "true",
+            authorMember: false,
+            color: "#FAB4CC",
+            thumb: "member"
+          },
+          {
             label: "Hloo Outer Card",
             outerMessage: "***Hloo*** {user}",
             title: "",
             message: "**WELC TO {server}**",
             formatMode: "classic",
             authorMember: true,
-            color: "#B69CFF",
+            color: "#FAB4CC",
             thumb: "member"
           },
           {
@@ -2540,7 +2959,7 @@
             message: "Hey {user},\n\nGlad to have you in **{server}**.\nYou are our **{membercount_ordinal}** member.",
             formatMode: "true",
             authorMember: false,
-            color: "#B69CFF",
+            color: "#FAB4CC",
             thumb: "member"
           },
           {
@@ -2550,7 +2969,7 @@
             message: "Welcome {user} to **{server}**! Total members: **{membercount}**.",
             formatMode: "false",
             authorMember: false,
-            color: "#B69CFF",
+            color: "#FAB4CC",
             thumb: "none"
           },
           {
@@ -2578,17 +2997,28 @@
           classicEmbed: false,
           authorMember: false,
           outerMessage: "",
-          title: `Member Departed`,
-          message: "**{username}** has departed from **{server}**.\nWe now have **{membercount}** members remaining.",
+          title: `MEMBER DEPARTURE | {server}`,
+          message: "**{username}** has departed from **{server}**.\n\nThank you for being part of our community. We now have **{membercount}** members remaining.\n\n*UNTIL WE MEET AGAIN.*\n\n— **{server} MANAGEMENT**",
           color: "#F87171",
           thumbnail: true,
           image: "",
-          footer: `${d.guild.name} • Membership Log`,
+          footer: "`{server} • Membership Broadcast`",
           autoDeleteSec: 0,
           buttonLabel: "",
           buttonUrl: ""
         },
         presets: [
+          {
+            label: "Official Broadcast",
+            outerMessage: "",
+            title: "MEMBER DEPARTURE | {server}",
+            message: "**{username}** has departed from **{server}**.\n\nThank you for being part of our community. We now have **{membercount}** members remaining.\n\n*UNTIL WE MEET AGAIN.*\n\n— **{server} MANAGEMENT**",
+            footer: "`{server} • Membership Broadcast`",
+            formatMode: "true",
+            authorMember: false,
+            color: "#F87171",
+            thumb: "member"
+          },
           {
             label: "Outer Ping Card",
             outerMessage: "Goodbye {user}",
@@ -2656,7 +3086,7 @@
       const formatValue = !isEmbed ? "false" : isClassic ? "classic" : "true";
       const { mode: thumbMode, customUrl: thumbCustomUrl } = resolveThumbMode(spec.raw.thumbnail);
       const pfx = spec.pfx;
-      const safeHex = /^#[0-9a-f]{6}$/i.test(cfg.color || "") ? cfg.color : "#B69CFF";
+      const safeHex = /^#[0-9a-f]{6}$/i.test(cfg.color || "") ? cfg.color : "#FAB4CC";
 
       return `
         <section class="card">
@@ -2776,12 +3206,19 @@
               </div>
 
               <div class="field-group" style="margin-top:12px">
-                <div class="action-strip" style="justify-content:space-between">
+                <div class="action-strip" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
                   <label class="field-label" for="${pfx}Msg">Message Body</label>
-                  <select id="${pfx}InsertChanSel" class="select-control" style="width:auto;min-width:170px;padding:5px 10px;font-size:12.5px">
-                    <option value="">+ Insert #Channel link</option>
-                    ${textChannels.map((c) => `<option value="${esc(c.id)}">#${esc(c.name)}</option>`).join("")}
-                  </select>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <select id="${pfx}InsertChanSel" class="select-control" style="width:auto;min-width:155px;padding:5px 10px;font-size:12.5px">
+                      <option value="">+ Insert #Channel</option>
+                      ${textChannels.map((c) => `<option value="${esc(c.id)}">#${esc(c.name)}</option>`).join("")}
+                    </select>
+                    <select id="${pfx}InsertMaskedChanSel" class="select-control" style="width:auto;min-width:170px;padding:5px 10px;font-size:12.5px">
+                      <option value="">+ Clean Link [name]</option>
+                      ${textChannels.map((c) => `<option value="${esc(c.id)}" data-cname="${esc(c.name)}">[${esc(c.name)}] link</option>`).join("")}
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm" data-emoji-box="${pfx}Msg">+ Server Emoji</button>
+                  </div>
                 </div>
                 <div class="var-chips">
                   ${insertTags
@@ -2932,14 +3369,14 @@
         authorAvatar: null,
         title: cfg.title || "",
         body: `${rolePingToken}${cfg.message || ""}`,
-        accentColor: cfg.color || d.guild.accentColor || "#B69CFF",
+        accentColor: cfg.color || d.guild.accentColor || "#FAB4CC",
         thumbnailSrc: thumbSrc,
         thumbnailFallback: thumbFallback,
         imageUrl: cfg.image || "",
         footer: cfg.footer || "",
         buttonLabel: cfg.buttonLabel || "",
-        botName: d.guild.botNickname || state.overview?.bot?.name || "NEVER MORE",
-        botAvatar: state.overview?.bot?.avatar || null,
+        botName: d.guild.botNickname || state.overview?.bot?.name || "𝒁𝒐𝒚𝒂",
+        botAvatar: d.guild.botAvatar || state.overview?.bot?.avatar || null,
         vars: {
           serverName: d.guild.name,
           memberCount: d.guild.memberCount,
@@ -2976,6 +3413,15 @@
         const cid = e.target.value;
         if (!cid) return;
         insertAtBoxCursor(document.getElementById(`${spec.pfx}Msg`), `<#${cid}>`);
+        e.target.value = "";
+      });
+
+      document.getElementById(`${spec.pfx}InsertMaskedChanSel`)?.addEventListener("change", (e) => {
+        const cid = e.target.value;
+        if (!cid) return;
+        const opt = e.target.selectedOptions?.[0];
+        const cname = opt?.dataset?.cname || chanMap[cid]?.replace(/^#/, "") || "channel";
+        insertAtBoxCursor(document.getElementById(`${spec.pfx}Msg`), `[${cname}](https://discord.com/channels/${d.guild.id}/${cid})`);
         e.target.value = "";
       });
 
@@ -3026,6 +3472,9 @@
         document.getElementById(`${pfx}Color`).value = preset.color;
         document.getElementById(`${pfx}ColorPicker`).value = preset.color;
         document.getElementById(`${pfx}ThumbMode`).value = preset.thumb;
+        if (preset.footer !== undefined) {
+          document.getElementById(`${pfx}Footer`).value = preset.footer;
+        }
         renderSpecPreview(spec);
         toast(`Applied "${preset.label}" preset.`);
       });
@@ -3041,8 +3490,8 @@
     const editableRoles = d.roles.filter((r) => !r.managed);
     const chanMap = Object.fromEntries(d.channels.map((c) => [c.id, `#${c.name}`]));
     const roleMap = Object.fromEntries(d.roles.map((r) => [r.id, r.name]));
-    const swatches = ["#FFFFFF", "#B69CFF", "#34D399", "#60A5FA", "#FBBF24", "#F87171"];
-    const defaultColor = /^#[0-9a-f]{6}$/i.test(d.guild.accentColor || "") ? d.guild.accentColor : "#B69CFF";
+    const swatches = ["#FFFFFF", "#FAB4CC", "#D9467A", "#34D399", "#60A5FA", "#FBBF24", "#F87171"];
+    const defaultColor = /^#[0-9a-f]{6}$/i.test(d.guild.accentColor || "") ? d.guild.accentColor : "#FAB4CC";
 
     const formatChips = [
       ["**Bold**", "**text**"],
@@ -3105,17 +3554,30 @@
             </div>
 
             <div class="field-group" style="margin-top:12px">
-              <label class="field-label" for="annTitle">Announcement Heading (Optional)</label>
-              <input id="annTitle" class="input-control" placeholder="e.g. Server Update or Event Notice" />
+              <div class="action-strip" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+                <label class="field-label" for="annTitle">Announcement Heading (Optional)</label>
+                <div class="action-strip">
+                  <button type="button" class="btn btn-secondary btn-sm" data-ann-preset="official">Official Broadcast</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-ann-preset="collab">Server Collab</button>
+                </div>
+              </div>
+              <input id="annTitle" class="input-control" placeholder="e.g. OFFICIAL ANNOUNCEMENT | SERVER UPDATE" />
             </div>
 
             <div class="field-group" style="margin-top:12px">
-              <div class="action-strip" style="justify-content:space-between">
+              <div class="action-strip" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
                 <label class="field-label" for="annDesc">Announcement Message</label>
-                <select id="annInsertChanSel" class="select-control" style="width:auto;min-width:170px;padding:5px 10px;font-size:12.5px">
-                  <option value="">+ Insert #Channel link</option>
-                  ${textChannels.map((c) => `<option value="${esc(c.id)}">#${esc(c.name)}</option>`).join("")}
-                </select>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <select id="annInsertChanSel" class="select-control" style="width:auto;min-width:155px;padding:5px 10px;font-size:12.5px">
+                    <option value="">+ Insert #Channel</option>
+                    ${textChannels.map((c) => `<option value="${esc(c.id)}">#${esc(c.name)}</option>`).join("")}
+                  </select>
+                  <select id="annInsertMaskedChanSel" class="select-control" style="width:auto;min-width:170px;padding:5px 10px;font-size:12.5px">
+                    <option value="">+ Clean Link [name]</option>
+                    ${textChannels.map((c) => `<option value="${esc(c.id)}" data-cname="${esc(c.name)}">[${esc(c.name)}] link</option>`).join("")}
+                  </select>
+                  <button type="button" id="annEmojiBtn" class="btn btn-secondary btn-sm" data-emoji-box="annDesc">+ Server Emoji</button>
+                </div>
               </div>
               <div class="var-chips">
                 ${formatChips
@@ -3167,7 +3629,7 @@
 
               <div class="field-group">
                 <label class="field-label" for="annFooter">Card Footer Text (Optional)</label>
-                <input id="annFooter" class="input-control" value="${esc(d.guild.name)}" placeholder="Footer text (or none)" />
+                <input id="annFooter" class="input-control" value="${esc(`\`${d.guild.name} • Official Broadcast\``)}" placeholder="Footer text (or none)" />
               </div>
 
               <div class="field-group">
@@ -3237,8 +3699,8 @@
         imageUrl: document.getElementById("annImage").value.trim() || "",
         footer: footerInput.toLowerCase() === "none" ? "" : (footerInput || d.guild.name),
         buttonLabel: document.getElementById("annBtnLabel").value.trim() || "",
-        botName: d.guild.botNickname || state.overview?.bot?.name || "NEVER MORE",
-        botAvatar: state.overview?.bot?.avatar || null,
+        botName: d.guild.botNickname || state.overview?.bot?.name || "𝒁𝒐𝒚𝒂",
+        botAvatar: d.guild.botAvatar || state.overview?.bot?.avatar || null,
         vars: {
           serverName: d.guild.name,
           memberCount: d.guild.memberCount,
@@ -3250,11 +3712,20 @@
     };
 
     updateAnnPreview();
+    bindInsertChips();
     bindColorSync("annColor", "annColorPicker", updateAnnPreview);
     document.getElementById("annInsertChanSel")?.addEventListener("change", (e) => {
       const cid = e.target.value;
       if (!cid) return;
       insertAtBoxCursor(document.getElementById("annDesc"), `<#${cid}>`);
+      e.target.value = "";
+    });
+    document.getElementById("annInsertMaskedChanSel")?.addEventListener("change", (e) => {
+      const cid = e.target.value;
+      if (!cid) return;
+      const opt = e.target.selectedOptions?.[0];
+      const cname = opt?.dataset?.cname || chanMap[cid]?.replace(/^#/, "") || "channel";
+      insertAtBoxCursor(document.getElementById("annDesc"), `[${cname}](https://discord.com/channels/${d.guild.id}/${cid})`);
       e.target.value = "";
     });
     [
@@ -3273,6 +3744,43 @@
     ].forEach((id) => {
       document.getElementById(id)?.addEventListener("input", updateAnnPreview);
       document.getElementById(id)?.addEventListener("change", updateAnnPreview);
+    });
+
+    document.querySelectorAll("[data-ann-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const kind = btn.dataset.annPreset;
+        if (kind === "collab") {
+          document.getElementById("annTitle").value = `OFFICIAL ANNOUNCEMENT | SERVER COLLABORATION`;
+          document.getElementById("annDesc").value = [
+            `We are pleased to officially announce a new **Collaboration** between **${d.guild.name} × PARTNER**.`,
+            "",
+            "This partnership marks the beginning of a stronger connection between our communities, bringing both servers together to build a more united, active, and engaging environment.",
+            "",
+            "Through this collaboration, we look forward to creating new opportunities, strengthening our communities, and building something great together.",
+            "",
+            "This is more than just a collaboration — it's the beginning of a new chapter.",
+            "",
+            "*TWO COMMUNITIES. ONE CONNECTION. A STRONGER FUTURE.*",
+            "",
+            `— **${d.guild.name.toUpperCase()} MANAGEMENT**`
+          ].join("\n");
+        } else {
+          document.getElementById("annTitle").value = `OFFICIAL ANNOUNCEMENT | ${d.guild.name.toUpperCase()}`;
+          document.getElementById("annDesc").value = [
+            `We are pleased to share an official update for **${d.guild.name}**.`,
+            "",
+            "Thank you for being part of our growing community and helping keep this space active, welcoming, and engaging.",
+            "",
+            "*ONE COMMUNITY. ONE VISION. STRONGER TOGETHER.*",
+            "",
+            `— **${d.guild.name.toUpperCase()} MANAGEMENT**`
+          ].join("\n");
+        }
+        document.getElementById("annMode").value = "card";
+        document.getElementById("annFooter").value = `\`${d.guild.name} • Official Broadcast\``;
+        updateAnnPreview();
+        toast("Applied official broadcast template.");
+      });
     });
 
     document.getElementById("annClearBtn")?.addEventListener("click", () => {
@@ -3412,7 +3920,18 @@
                      <button type="button" class="btn btn-primary" data-music-act="${m.paused ? "resume" : "pause"}">${m.paused ? "Resume" : "Pause"}</button>
                      <button type="button" class="btn btn-secondary" data-music-act="skip">Skip</button>
                      <button type="button" class="btn btn-secondary" data-music-act="shuffle">Shuffle</button>
+                     <button type="button" class="btn btn-secondary" data-music-act="switch_direct" title="Switch playback to native Direct Opus engine if Lavalink lags">Direct Engine</button>
                      <button type="button" class="btn btn-danger" data-music-act="stop">Stop</button>
+                   </div>
+
+                   <div class="form-grid" style="margin-bottom:14px">
+                     <div class="field-group">
+                       <label class="field-label" for="musicSeekSec">Seek Position (Seconds)</label>
+                       <div class="action-strip">
+                         <input id="musicSeekSec" type="number" min="0" class="input-control mono" placeholder="e.g. 60" value="${Math.floor((m.current.position || 0) / 1000)}" />
+                         <button id="musicSeekApply" type="button" class="btn btn-secondary btn-sm">Seek</button>
+                       </div>
+                     </div>
                    </div>
 
                    <div class="form-grid">
@@ -3466,12 +3985,12 @@
                  </div>`
               : `<div class="table-scroll">
                    <table class="data-table">
-                     <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Length</th></tr></thead>
+                     <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Length</th><th>Action</th></tr></thead>
                      <tbody>
                        ${m.queue
                          .map(
                            (t) =>
-                             `<tr><td class="mono">${t.index}</td><td class="td-strong">${esc(t.title)}</td><td>${esc(t.author)}</td><td class="mono">${formatDuration(t.duration)}</td></tr>`
+                             `<tr><td class="mono">${t.index}</td><td class="td-strong">${esc(t.title)}</td><td>${esc(t.author)}</td><td class="mono">${formatDuration(t.duration)}</td><td><button type="button" class="btn btn-danger btn-sm" data-music-rm="${t.index}">Remove</button></td></tr>`
                          )
                          .join("")}
                      </tbody>
@@ -3588,6 +4107,35 @@
             body: { action: btn.dataset.musicAct }
           });
           toast(`Playback command sent: ${btn.dataset.musicAct}`);
+          loadDashboardData({ silent: true });
+        } catch (e) {
+          toast(e.message, "error");
+        }
+      });
+    });
+
+    document.getElementById("musicSeekApply")?.addEventListener("click", async () => {
+      try {
+        const val = Number(document.getElementById("musicSeekSec")?.value) || 0;
+        await api(`/api/guild/${d.guild.id}/music`, {
+          method: "POST",
+          body: { action: "seek", value: val }
+        });
+        toast(`Seeked to ${val}s`);
+        loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+      }
+    });
+
+    document.querySelectorAll("[data-music-rm]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api(`/api/guild/${d.guild.id}/music`, {
+            method: "POST",
+            body: { action: "remove_track", value: Number(btn.dataset.musicRm) }
+          });
+          toast("Removed track from queue.");
           loadDashboardData({ silent: true });
         } catch (e) {
           toast(e.message, "error");
@@ -4103,16 +4651,26 @@
     const d = state.detail;
     if (!d) return renderEmptyState("Select a Server", "Choose a server to manage snapshots and log channels.");
     const textChannels = d.channels.filter((c) => c.type === "text");
-    const logKeys = [
-      ["antinuke", "Anti-Nuke Audit"],
-      ["security", "Security Incidents"],
-      ["mod", "Moderation Feed"],
-      ["ban", "Ban & Unban Feed"],
-      ["timeout", "Timeout Feed"],
-      ["automod", "AutoMod Violations"],
-      ["message", "Message Deletes & Edits"],
-      ["voice", "Voice Activity"]
-    ];
+    const logSpecs = Array.isArray(d.logSpecs) && d.logSpecs.length > 0
+      ? d.logSpecs
+      : [
+          { key: "antinuke", group: "security", label: "Anti-Nuke Audit" },
+          { key: "security", group: "security", label: "Security Incidents" },
+          { key: "mod", group: "moderation", label: "Moderation Feed" },
+          { key: "ban", group: "moderation", label: "Ban & Unban Feed" },
+          { key: "automod", group: "moderation", label: "AutoMod Violations" },
+          { key: "message", group: "content", label: "Message Deletes & Edits" },
+          { key: "voice", group: "structure", label: "Voice Activity" }
+        ];
+    const logGroups = Array.isArray(d.logGroups) && d.logGroups.length > 0
+      ? d.logGroups
+      : [
+          { id: "security", label: "Security & Raid" },
+          { id: "moderation", label: "Moderation & Safety" },
+          { id: "structure", label: "Server Structure" },
+          { id: "content", label: "Content & Social" }
+        ];
+    const mappedCount = logSpecs.filter((s) => Boolean(d.logs?.[s.key])).length;
 
     els.mainContent.innerHTML = `
       <section class="card">
@@ -4167,30 +4725,58 @@
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Audit Log Routing</h2>
-            <p class="card-subtitle">Bind dedicated Discord channels for each telemetry feed</p>
+            <h2 class="card-title">Audit Log Routing (${mappedCount}/${logSpecs.length} Active Feeds)</h2>
+            <p class="card-subtitle">Deploy all 25 private audit channels automatically in 1 click or bind channels manually per group</p>
           </div>
-          <button id="saveLogsBtn" type="button" class="btn btn-primary">Save Log Channels</button>
+          <div class="action-strip">
+            <button id="autoDeployLogsBtn" type="button" class="btn btn-secondary">🌸 1-Click Auto-Deploy All 25 Logs</button>
+            <button id="saveLogsBtn" type="button" class="btn btn-primary">Save Log Channels</button>
+          </div>
         </div>
 
-        <div class="form-grid">
-          ${logKeys
-            .map(
-              ([k, label]) => `
-            <div class="field-group">
-              <label class="field-label" for="log_${k}">${esc(label)}</label>
-              <select id="log_${k}" data-log-key="${k}" class="select-control">
-                <option value="">Unassigned</option>
-                ${textChannels
-                  .map((c) => `<option value="${esc(c.id)}" ${d.logs[k] === c.id ? "selected" : ""}>#${esc(c.name)}</option>`)
+        ${logGroups
+          .map((grp) => {
+            const specs = logSpecs.filter((s) => s.group === grp.id);
+            if (specs.length === 0) return "";
+            return `
+            <div class="log-group-card">
+              <span class="section-caption">${esc(grp.label.toUpperCase())}</span>
+              <div class="form-grid">
+                ${specs
+                  .map(
+                    (s) => `
+                  <div class="field-group">
+                    <label class="field-label" for="log_${esc(s.key)}">${esc(s.emoji || "•")} ${esc(s.label)}</label>
+                    <select id="log_${esc(s.key)}" data-log-key="${esc(s.key)}" class="select-control">
+                      <option value="">Unassigned</option>
+                      ${textChannels
+                        .map((c) => `<option value="${esc(c.id)}" ${d.logs[s.key] === c.id ? "selected" : ""}>#${esc(c.name)}</option>`)
+                        .join("")}
+                    </select>
+                  </div>`
+                  )
                   .join("")}
-              </select>
-            </div>`
-            )
-            .join("")}
-        </div>
+              </div>
+            </div>`;
+          })
+          .join("")}
       </section>
     `;
+
+    document.getElementById("autoDeployLogsBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("autoDeployLogsBtn");
+      btn.disabled = true;
+      btn.textContent = "Deploying 25 Channels...";
+      try {
+        const res = await api(`/api/guild/${d.guild.id}/logs/auto-deploy`, { method: "POST", body: {} });
+        toast(res.message || "25 audit log channels deployed.");
+        loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+        btn.disabled = false;
+        btn.textContent = "🌸 1-Click Auto-Deploy All 25 Logs";
+      }
+    });
 
     document.getElementById("createBackupBtn")?.addEventListener("click", async () => {
       const btn = document.getElementById("createBackupBtn");
@@ -4275,8 +4861,13 @@
 
           <div class="form-grid">
             <div class="field-group">
-              <label class="field-label" for="autoPrefix">Command Prefix</label>
+              <label class="field-label" for="autoPrefix">Primary Command Prefix</label>
               <input id="autoPrefix" class="input-control mono" maxlength="5" value="${esc(auto.prefix)}" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="autoExtraPrefixes">Extra Prefixes (comma separated)</label>
+              <input id="autoExtraPrefixes" class="input-control mono" placeholder="e.g. ., ?, $, -" value="${esc((auto.prefixes || []).join(", "))}" />
             </div>
 
             <div class="field-group">
@@ -4395,22 +4986,79 @@
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Server Bot Profile</h2>
-            <p class="card-subtitle">Customize per-server bot nickname and V2 container accent hex</p>
+            <h2 class="card-title">Bot Profile Customizer</h2>
+            <p class="card-subtitle">Change nickname, avatar, banner, bio, and embed accent color live on Discord</p>
           </div>
-          <button id="saveBotProfileBtn" type="button" class="btn btn-secondary">Update Bot Profile</button>
+          <div class="action-strip">
+            <button id="clearBotAvatarBtn" type="button" class="btn btn-secondary btn-sm">Clear Avatar</button>
+            <button id="clearBotBannerBtn" type="button" class="btn btn-secondary btn-sm">Clear Banner</button>
+            <button id="saveBotProfileBtn" type="button" class="btn btn-primary">Update Bot Profile</button>
+          </div>
+        </div>
+
+        <div class="member-card" style="margin-bottom:14px;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <img src="${esc(d.guild.botAvatar || d.guild.botGlobalAvatar || state.overview?.bot?.avatar || "")}" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--bg-elevated);border:2px solid ${esc(d.guild.accentColor || "#FAB4CC")}" onerror="this.style.visibility='hidden'" />
+            <div>
+              <div style="font-weight:700;font-size:15px">${esc(d.guild.botNickname || d.guild.botGlobalName || state.overview?.bot?.name || "𝒁𝒐𝒚𝒂")}</div>
+              <div class="kpi-sub">${esc(d.guild.botBio || d.guild.botGlobalBio || "No server bio set yet.")}</div>
+            </div>
+          </div>
+          ${
+            (d.guild.botBanner || d.guild.botGlobalBanner)
+              ? `<img src="${esc(d.guild.botBanner || d.guild.botGlobalBanner)}" alt="Bot Banner" style="height:48px;width:130px;object-fit:cover;border-radius:8px;border:1px solid var(--border-hairline)" />`
+              : `<span class="badge badge-neutral">No Banner Set</span>`
+          }
         </div>
 
         <div class="form-grid">
           <div class="field-group">
-            <label class="field-label" for="botNickInput">Server Nickname</label>
+            <label class="field-label" for="botProfileScope">Profile Scope</label>
+            <select id="botProfileScope" class="select-control">
+              <option value="server" selected>This Server Only (${esc(d.guild.name)})</option>
+              <option value="global">Global Bot Profile (All Servers)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label id="botNickLabel" class="field-label" for="botNickInput">Server Nickname</label>
             <input id="botNickInput" class="input-control" placeholder="Leave blank for default bot name" value="${esc(d.guild.botNickname || "")}" maxlength="32" />
           </div>
 
           <div class="field-group">
             <label class="field-label" for="guildAccentInput">V2 Container Accent Color (Hex)</label>
-            <input id="guildAccentInput" class="input-control mono" placeholder="#B69CFF" value="${esc(d.guild.accentColor || "#B69CFF")}" maxlength="7" />
+            <div class="color-picker-wrap">
+              <input id="guildAccentPicker" type="color" class="color-picker" value="${esc(/^#[0-9a-f]{6}$/i.test(d.guild.accentColor || "") ? d.guild.accentColor : "#FAB4CC")}" aria-label="Pick Guild Accent Color" />
+              <input id="guildAccentInput" class="input-control mono" placeholder="#FAB4CC" value="${esc(d.guild.accentColor || "#FAB4CC")}" maxlength="7" />
+            </div>
           </div>
+
+          <div class="field-group">
+            <label class="field-label" for="botAvatarInput">Bot Avatar (URL or Upload Image)</label>
+            <div class="action-strip">
+              <input id="botAvatarInput" class="input-control" style="flex:1" placeholder="https://... or upload image" value="${esc(d.guild.botAvatar || "")}" />
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;white-space:nowrap">Upload<input id="botAvatarFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" /></label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="botBannerInput">Bot Banner (URL or Upload Image)</label>
+            <div class="action-strip">
+              <input id="botBannerInput" class="input-control" style="flex:1" placeholder="https://... or upload image" value="${esc(d.guild.botBanner || "")}" />
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;white-space:nowrap">Upload<input id="botBannerFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" /></label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="botBioInput">Bot Bio / About Me</label>
+            <input id="botBioInput" class="input-control" placeholder="About Me description shown on bot profile" value="${esc(d.guild.botBio || d.guild.botGlobalBio || "")}" maxlength="190" />
+          </div>
+        </div>
+
+        <div class="action-strip" style="margin-top:12px">
+          <label class="action-strip" style="gap:6px;cursor:pointer;font-size:12.5px;color:var(--text-secondary)">
+            <input id="botProfileSyncGlobal" type="checkbox" checked /> Sync Bio &amp; Banner to Global Discord Bot Profile (so Discord displays them immediately)
+          </label>
         </div>
       </section>
 
@@ -4534,7 +5182,7 @@
         <div class="table-scroll" style="max-height:360px">
           <table class="data-table">
             <thead>
-              <tr><th>Command</th><th>Category</th><th>Mode</th><th>Aliases</th><th>Description</th></tr>
+              <tr><th>Command</th><th>Category</th><th>Mode</th><th>Ex</th><th>Description</th></tr>
             </thead>
             <tbody id="cmdCatalogBody">
               ${commands
@@ -4565,6 +5213,7 @@
           method: "POST",
           body: {
             prefix: document.getElementById("autoPrefix").value.trim() || "!",
+            prefixes: (document.getElementById("autoExtraPrefixes")?.value || "").split(",").map((s) => s.trim()).filter(Boolean),
             defaultVolume: Number(document.getElementById("autoVol").value) || 100,
             is247: document.getElementById("auto247").checked,
             autorole: {
@@ -4601,19 +5250,120 @@
       }
     });
 
-    document.getElementById("saveBotProfileBtn")?.addEventListener("click", async () => {
-      try {
-        await api(`/api/guild/${d.guild.id}/botprofile`, {
-          method: "POST",
-          body: {
-            nickname: document.getElementById("botNickInput").value,
-            accentColor: document.getElementById("guildAccentInput").value.trim()
+    bindColorSync("guildAccentInput", "guildAccentPicker", () => {});
+
+    const bindFileToUrlInput = (fileId, inputId) => {
+      document.getElementById(fileId)?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 6 * 1024 * 1024) {
+          toast("Image must be under 6 MB.", "error");
+          e.target.value = "";
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const inp = document.getElementById(inputId);
+          if (inp && typeof reader.result === "string") {
+            inp.value = reader.result;
+            toast(`Loaded "${file.name}". Click Update Bot Profile to apply.`);
           }
+        };
+        reader.readAsDataURL(file);
+      });
+    };
+    bindFileToUrlInput("botAvatarFile", "botAvatarInput");
+    bindFileToUrlInput("botBannerFile", "botBannerInput");
+
+    document.getElementById("botProfileScope")?.addEventListener("change", (e) => {
+      const isGlobal = e.target.value === "global";
+      const lbl = document.getElementById("botNickLabel");
+      const nickEl = document.getElementById("botNickInput");
+      const avEl = document.getElementById("botAvatarInput");
+      const banEl = document.getElementById("botBannerInput");
+      const bioEl = document.getElementById("botBioInput");
+      if (lbl) lbl.textContent = isGlobal ? "Global Bot Username (2x/hr limit)" : "Server Nickname";
+      if (nickEl) nickEl.value = isGlobal ? (d.guild.botGlobalName || "") : (d.guild.botNickname || "");
+      if (avEl) avEl.value = isGlobal ? (d.guild.botGlobalAvatar || "") : (d.guild.botAvatar || "");
+      if (banEl) banEl.value = isGlobal ? (d.guild.botGlobalBanner || "") : (d.guild.botBanner || "");
+      if (bioEl) bioEl.value = isGlobal ? (d.guild.botGlobalBio || "") : (d.guild.botBio || d.guild.botGlobalBio || "");
+    });
+
+    document.getElementById("clearBotAvatarBtn")?.addEventListener("click", async () => {
+      const scope = document.getElementById("botProfileScope")?.value || "server";
+      try {
+        const res = await api(`/api/guild/${d.guild.id}/botprofile`, {
+          method: "POST",
+          body: { scope, avatarUrl: null }
         });
-        toast("Server bot profile updated.");
-        loadDashboardData({ silent: true });
+        toast(res.message || "Bot avatar cleared.");
+        await loadDashboardData({ silent: true });
       } catch (e) {
         toast(e.message, "error");
+      }
+    });
+
+    document.getElementById("clearBotBannerBtn")?.addEventListener("click", async () => {
+      const scope = document.getElementById("botProfileScope")?.value || "server";
+      const syncGlobal = Boolean(document.getElementById("botProfileSyncGlobal")?.checked);
+      try {
+        const res = await api(`/api/guild/${d.guild.id}/botprofile`, {
+          method: "POST",
+          body: { scope, bannerUrl: null, syncGlobalProfile: syncGlobal }
+        });
+        toast(res.message || "Bot banner cleared.");
+        await loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+      }
+    });
+
+    document.getElementById("saveBotProfileBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("saveBotProfileBtn");
+      const scope = document.getElementById("botProfileScope")?.value || "server";
+      const nameVal = document.getElementById("botNickInput").value;
+      const accentColor = document.getElementById("guildAccentInput").value.trim();
+      const avatarVal = document.getElementById("botAvatarInput").value.trim();
+      const bannerVal = document.getElementById("botBannerInput").value.trim();
+      const bioVal = document.getElementById("botBioInput").value.trim();
+      const syncGlobal = Boolean(document.getElementById("botProfileSyncGlobal")?.checked);
+
+      const body = {
+        scope,
+        accentColor,
+        syncAppBio: syncGlobal,
+        syncGlobalProfile: syncGlobal
+      };
+      if (scope === "global") {
+        if (nameVal.trim() && nameVal.trim() !== (d.guild.botGlobalName || "")) body.globalName = nameVal.trim();
+        if (avatarVal !== (d.guild.botGlobalAvatar || "")) body.avatarUrl = avatarVal || null;
+        if (bannerVal !== (d.guild.botGlobalBanner || "")) body.bannerUrl = bannerVal || null;
+        if (bioVal !== (d.guild.botGlobalBio || "")) body.bio = bioVal;
+      } else {
+        body.nickname = nameVal;
+        if (avatarVal !== (d.guild.botAvatar || "")) body.avatarUrl = avatarVal || null;
+        if (bannerVal !== (d.guild.botBanner || "")) body.bannerUrl = bannerVal || null;
+        if (bioVal !== (d.guild.botBio || d.guild.botGlobalBio || "")) body.bio = bioVal;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Updating...";
+      }
+      try {
+        const res = await api(`/api/guild/${d.guild.id}/botprofile`, {
+          method: "POST",
+          body
+        });
+        toast(res.message || "Bot profile updated.");
+        await loadDashboardData({ silent: true });
+      } catch (e) {
+        toast(e.message, "error");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Update Bot Profile";
+        }
       }
     });
 
@@ -4753,8 +5503,19 @@
     showServersDirectory({ scroll: false });
   });
 
+  els.topOwnerNavBtn?.addEventListener("click", () => {
+    enterServer(state.selectedGuildId || state.overview?.guilds?.[0]?.id, "owner", { scroll: false });
+  });
+  els.mobileDrawer?.querySelector('[data-screen="owner"]')?.addEventListener("click", () => {
+    enterServer(state.selectedGuildId || state.overview?.guilds?.[0]?.id, "owner", { scroll: false });
+  });
+  els.heroOwnerBtn?.addEventListener("click", () => {
+    enterServer(state.selectedGuildId || state.overview?.guilds?.[0]?.id, "owner", { scroll: true });
+  });
+
   els.topConsoleNavBtn?.addEventListener("click", () => {
-    enterServer(state.selectedGuildId || state.overview?.guilds?.[0]?.id, state.activeTab || "overview", { scroll: false });
+    const nextTab = state.activeTab === "owner" ? "overview" : (state.activeTab || "overview");
+    enterServer(state.selectedGuildId || state.overview?.guilds?.[0]?.id, nextTab, { scroll: false });
   });
 
   document.querySelectorAll(".side-nav-item").forEach((btn) => {
@@ -4807,11 +5568,318 @@
     loadDashboardData();
   });
 
+  function applyWebsitePrefs() {
+    const skin = localStorage.getItem("nm_ui_sakura_skin") || "sakura-midnight";
+    const petalsOff = localStorage.getItem("nm_ui_petals") === "0";
+    const compact = localStorage.getItem("nm_ui_compact") === "1";
+    const showDevBar = localStorage.getItem("nm_ui_devbar") === "1";
+    const customAccent = localStorage.getItem("nm_ui_accent");
+
+    if (skin && skin !== "sakura-midnight") {
+      document.documentElement.setAttribute("data-sakura-theme", skin);
+    } else {
+      document.documentElement.removeAttribute("data-sakura-theme");
+    }
+    if (customAccent && customAccent !== "default") {
+      document.documentElement.style.setProperty("--accent", customAccent);
+    } else {
+      document.documentElement.style.removeProperty("--accent");
+    }
+    document.body.classList.toggle("no-petals", petalsOff);
+    document.body.classList.toggle("compact-mode", compact);
+    if (els.viewStateSwitcher) {
+      els.viewStateSwitcher.classList.toggle("hidden", !showDevBar);
+    }
+  }
+
+  function renderWebsiteSettings() {
+    const d = state.detail;
+    const savedSkin = localStorage.getItem("nm_ui_sakura_skin") || "sakura-midnight";
+    const savedAccent = localStorage.getItem("nm_ui_accent") || "default";
+    const savedRefresh = localStorage.getItem("nm_ui_refresh_ms") || "15000";
+    const savedCompact = localStorage.getItem("nm_ui_compact") === "1";
+    const savedPetals = localStorage.getItem("nm_ui_petals") !== "0";
+    const savedDevBar = localStorage.getItem("nm_ui_devbar") === "1";
+
+    const sakuraSkins = [
+      { id: "sakura-midnight", label: "🌸 Sakura Midnight (Dark Plum Blossom — Default)" },
+      { id: "sakura-rose", label: "🌺 Sakura Rose Dusk (Warm Velvet Cherry)" },
+      { id: "sakura-neon", label: "✨ Sakura Neon Glow (Vibrant Blossom Night)" },
+      { id: "sakura-pearl", label: "🌷 Sakura Pearl (Soft Light Pastel Blossom)" }
+    ];
+
+    const accentSwatches = [
+      { id: "default", label: "Use Skin Default Accent" },
+      { id: "#ff9ec6", label: "Cherry Petal (#FF9EC6)" },
+      { id: "#fab4cc", label: "Zoya Signature (#FAB4CC)" },
+      { id: "#f472b6", label: "Sakura Bloom (#F472B6)" },
+      { id: "#fda4af", label: "Peach Blossom (#FDA4AF)" }
+    ];
+
+    const quickMenus = [
+      { tab: "owner", name: "👑 Bot Owner Deck", desc: "Global status, No-Prefix VIPs, All-Server broadcast, Lavalink & DB control." },
+      { tab: "overview", name: "Overview & Quick Setup", desc: "1-Click server protection, live telemetry, and status overview." },
+      { tab: "antinuke", name: "Anti-Nuke Defense", desc: "Arm 39 defenses against nukes, mass bans, and channel wipes." },
+      { tab: "whitelist", name: "Whitelist & Owners", desc: "Manage Extra Owners, Anti-Nuke whitelist, and Server No-Prefix VIPs." },
+      { tab: "automod", name: "AutoMod", desc: "Block spam, bad links, mass mentions, and raid floods." },
+      { tab: "blacklist", name: "Blacklist & Quarantine", desc: "Manage blocked Discord users, banned keywords, and quarantined accounts." },
+      { tab: "moderation", name: "Moderation Desk", desc: "Ban, kick, timeout, warn, purge, DM members, and review bans." },
+      { tab: "roles", name: "Roles & Verify", desc: "Set up verification gates, role delegation, and role permissions." },
+      { tab: "giveaways", name: "Events & Giveaways", desc: "Launch live Discord giveaways, reroll winners, and manage temp roles." },
+      { tab: "welcome", name: "Welcome & Bye", desc: "Design join & leave cards with clickable channel previews." },
+      { tab: "announce", name: "Announce & Post", desc: "Send official broadcast cards with @everyone or role pings." },
+      { tab: "music", name: "Music & Voice", desc: "Control active playback, queue, seek, filters, Direct engine & Owner VC." },
+      { tab: "explorer", name: "Server Explorer", desc: "Browse & edit all channels, categories, roles, and live members." },
+      { tab: "extra", name: "Extra Tools", desc: "Sweep bots, Discord verification tier, invites, and banned list." },
+      { tab: "backups", name: "Backups & 25 Logs", desc: "Snapshots create/restore plus 1-click deploy for all 25 log channels." },
+      { tab: "automation", name: "Bot & Automation", desc: "Prefixes, autoroles, autonick, raid guards, bot avatar/bio, autoresponders." }
+    ];
+
+    els.mainContent.innerHTML = `
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🌸 Sakura Theme &amp; Website Preferences</h2>
+            <p class="card-subtitle">Customize your Sakura Blossom theme, falling petals, layout density, and auto-refresh</p>
+          </div>
+          <div class="action-strip">
+            <button id="wsResetBtn" type="button" class="btn btn-secondary">Reset Sakura Defaults</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field-group">
+            <label class="field-label" for="wsSkinSel">Sakura Palette Style</label>
+            <select id="wsSkinSel" class="select-control">
+              ${sakuraSkins.map((s) => `<option value="${s.id}" ${savedSkin === s.id ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="wsThemeSel">Highlight Blossom Tone</label>
+            <select id="wsThemeSel" class="select-control">
+              ${accentSwatches.map((t) => `<option value="${t.id}" ${savedAccent.toLowerCase() === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="wsRefreshSel">Auto-Refresh Interval</label>
+            <select id="wsRefreshSel" class="select-control">
+              <option value="10000" ${savedRefresh === "10000" ? "selected" : ""}>Every 10 Seconds (Fast)</option>
+              <option value="15000" ${savedRefresh === "15000" ? "selected" : ""}>Every 15 Seconds (Default)</option>
+              <option value="30000" ${savedRefresh === "30000" ? "selected" : ""}>Every 30 Seconds</option>
+              <option value="60000" ${savedRefresh === "60000" ? "selected" : ""}>Every 60 Seconds</option>
+              <option value="0" ${savedRefresh === "0" ? "selected" : ""}>Manual Refresh Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toggle-list" style="margin-top:14px">
+          <label class="toggle-item">
+            <div>
+              <strong>🌸 Falling Sakura Petals Animation</strong>
+              <div class="toggle-sub">Gentle cherry-blossom petals drifting in the background</div>
+            </div>
+            <input id="wsPetalsOn" type="checkbox" ${savedPetals ? "checked" : ""} />
+          </label>
+          <label class="toggle-item">
+            <div>
+              <strong>Compact Layout Mode</strong>
+              <div class="toggle-sub">Tighter card padding so more settings fit cleanly on screen</div>
+            </div>
+            <input id="wsCompactOn" type="checkbox" ${savedCompact ? "checked" : ""} />
+          </label>
+          <label class="toggle-item">
+            <div>
+              <strong>Show Developer State Switcher</strong>
+              <div class="toggle-sub">Show Live / Load / Empty / Err test buttons in the toolbar</div>
+            </div>
+            <input id="wsDevBarOn" type="checkbox" ${savedDevBar ? "checked" : ""} />
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Complete Category Directory (16 Modules)</h2>
+            <p class="card-subtitle">Click any tile below (or press <span class="mono">Ctrl+K</span> anytime) to jump directly${d ? ` in ${esc(d.guild.name)}` : ""}</p>
+          </div>
+        </div>
+        <div class="menu-directory-grid">
+          ${quickMenus
+            .map(
+              (m) => `
+                <button type="button" class="menu-tile" data-jump-tab="${m.tab}">
+                  <div class="menu-tile-title">${esc(m.name)}</div>
+                  <div class="menu-tile-desc">${esc(m.desc)}</div>
+                </button>`
+            )
+            .join("")}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Bot Owner Web Session</h2>
+            <p class="card-subtitle">Full All-Server Access Unlocked · Signed in as administrator</p>
+          </div>
+          <div class="action-strip">
+            <button id="wsLockBtn" type="button" class="btn btn-danger">Lock &amp; Sign Out</button>
+          </div>
+        </div>
+      </section>
+    `;
+
+    document.getElementById("wsSkinSel")?.addEventListener("change", (e) => {
+      localStorage.setItem("nm_ui_sakura_skin", e.target.value);
+      applyWebsitePrefs();
+      toast("Sakura theme updated.");
+    });
+
+    document.getElementById("wsThemeSel")?.addEventListener("change", (e) => {
+      localStorage.setItem("nm_ui_accent", e.target.value);
+      applyWebsitePrefs();
+      toast("Highlight accent updated.");
+    });
+
+    document.getElementById("wsRefreshSel")?.addEventListener("change", (e) => {
+      localStorage.setItem("nm_ui_refresh_ms", e.target.value);
+      toast("Refresh interval saved.");
+    });
+
+    document.getElementById("wsPetalsOn")?.addEventListener("change", (e) => {
+      localStorage.setItem("nm_ui_petals", e.target.checked ? "1" : "0");
+      applyWebsitePrefs();
+    });
+
+    document.getElementById("wsCompactOn")?.addEventListener("change", (e) => {
+      localStorage.setItem("nm_ui_compact", e.target.checked ? "1" : "0");
+      applyWebsitePrefs();
+    });
+
+    document.getElementById("wsDevBarOn")?.addEventListener("change", (e) => {
+      localStorage.setItem("nm_ui_devbar", e.target.checked ? "1" : "0");
+      applyWebsitePrefs();
+    });
+
+    document.getElementById("wsResetBtn")?.addEventListener("click", () => {
+      localStorage.removeItem("nm_ui_sakura_skin");
+      localStorage.removeItem("nm_ui_accent");
+      localStorage.removeItem("nm_ui_refresh_ms");
+      localStorage.removeItem("nm_ui_petals");
+      localStorage.removeItem("nm_ui_compact");
+      localStorage.removeItem("nm_ui_devbar");
+      applyWebsitePrefs();
+      renderWebsiteSettings();
+      toast("Sakura defaults restored.");
+    });
+
+    document.getElementById("wsLockBtn")?.addEventListener("click", () => {
+      els.logoutBtn?.click();
+    });
+
+    document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.jumpTab));
+    });
+  }
+
+  function openQuickPalette() {
+    const modal = document.getElementById("quickPaletteModal");
+    const inp = document.getElementById("qpSearchInput");
+    const resEl = document.getElementById("qpResults");
+    if (!modal || !inp || !resEl) return;
+
+    const guilds = state.overview?.guilds || [];
+    const renderItems = (qRaw = "") => {
+      const q = qRaw.trim().toLowerCase();
+      const items = [
+        { kind: "OWNER", label: "👑 Bot Owner Super Deck (Global Settings, Broadcast, Nodes)", run: () => enterServer(state.selectedGuildId || guilds[0]?.id, "owner", { scroll: false }) },
+        { kind: "VIEW", label: "All Connected Servers Directory", run: () => showServersDirectory({ scroll: false }) },
+        ...Object.entries(TAB_TITLES).map(([tab, title]) => ({
+          kind: "CATEGORY",
+          label: `${title}${state.detail ? ` (${state.detail.guild.name})` : ""}`,
+          run: () => enterServer(state.selectedGuildId || guilds[0]?.id, tab, { scroll: false })
+        })),
+        ...guilds.map((g) => ({
+          kind: "SERVER",
+          label: `Open Server: ${g.name} (${g.memberCount} members · ID ${g.id})`,
+          run: () => enterServer(g.id, "overview", { scroll: false })
+        }))
+      ].filter((it) => !q || `${it.kind} ${it.label}`.toLowerCase().includes(q));
+
+      resEl.innerHTML = items.length === 0
+        ? `<div style="padding:12px;color:var(--text-muted);font-size:13px">No matching categories or servers.</div>`
+        : items.slice(0, 20).map((it, idx) => `
+            <button type="button" class="qp-item" data-qp-idx="${idx}">
+              <span>${esc(it.label)}</span>
+              <span class="badge badge-accent">${esc(it.kind)}</span>
+            </button>`).join("");
+
+      resEl.querySelectorAll("[data-qp-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = items[Number(btn.dataset.qpIdx)];
+          modal.classList.add("hidden");
+          item?.run?.();
+        });
+      });
+    };
+
+    modal.classList.remove("hidden");
+    inp.value = "";
+    renderItems("");
+    setTimeout(() => inp.focus(), 30);
+
+    inp.oninput = () => renderItems(inp.value);
+  }
+
+  els.quickPaletteBtn?.addEventListener("click", openQuickPalette);
+  document.getElementById("qpCloseBtn")?.addEventListener("click", () => {
+    document.getElementById("quickPaletteModal")?.classList.add("hidden");
+  });
+  document.getElementById("quickPaletteModal")?.addEventListener("click", (e) => {
+    if (e.target?.id === "quickPaletteModal") e.target.classList.add("hidden");
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (els.authGate?.classList.contains("hidden")) openQuickPalette();
+    } else if (e.key === "Escape") {
+      document.getElementById("quickPaletteModal")?.classList.add("hidden");
+    }
+  });
+
+  window.ZoyaBridge = {
+    state,
+    els,
+    TAB_TITLES,
+    esc,
+    formatDuration,
+    formatTime,
+    toast,
+    api,
+    switchTab,
+    enterServer,
+    showServersDirectory,
+    loadDashboardData,
+    updateChrome,
+    renderEmptyState,
+    formatResolvedMember,
+    attachMemberAutocomplete
+  };
+
   els.authForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     els.authError.classList.add("hidden");
     try {
-      await api("/api/auth/login", { method: "POST", body: { key: els.authKeyInput.value } });
+      await api("/api/auth/login", {
+        method: "POST",
+        body: {
+          username: els.authUserInput ? els.authUserInput.value.trim() : "",
+          password: els.authKeyInput.value
+        }
+      });
       els.authGate.classList.add("hidden");
       els.logoutBtn.classList.remove("hidden");
       loadDashboardData();
@@ -4821,19 +5889,33 @@
     }
   });
 
+  els.sidebarMenuSearch?.addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll(".sidebar-nav .side-nav-item").forEach((btn) => {
+      const text = (btn.textContent || "").toLowerCase();
+      btn.style.display = !q || text.includes(q) ? "" : "none";
+    });
+  });
+
   els.logoutBtn?.addEventListener("click", async () => {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     els.authGate.classList.remove("hidden");
   });
 
-  // Boot + quiet 15s polling when in Live view
+  // Boot + configurable polling when in Live view
   (async function init() {
+    applyWebsitePrefs();
     const ok = await checkSession();
     if (ok) await loadDashboardData();
+    let lastPoll = Date.now();
     setInterval(() => {
+      const intervalMs = Number(localStorage.getItem("nm_ui_refresh_ms") || 15000);
+      if (intervalMs <= 0) return;
+      if (Date.now() - lastPoll < intervalMs) return;
       if (state.viewMode === "live" && els.authGate.classList.contains("hidden")) {
-        loadDashboardData({ silent: true });
+        lastPoll = Date.now();
+        loadDashboardData({ silent: true, poll: true });
       }
-    }, 15000);
+    }, 5000);
   })();
 })();
