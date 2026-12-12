@@ -1,4 +1,4 @@
-# NEVER MORE — Dashboard (Vercel Frontend + API Proxy)
+# 𝒁𝒐𝒚𝒂 — Dashboard (Vercel Frontend + API Proxy)
 
 Upload **only the contents of this `vercel-dashboard` folder** to a GitHub repository, then deploy it to **Vercel**.
 
