@@ -96,7 +96,7 @@ module.exports = async function handler(req, res) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 14000);
+  const timeout = setTimeout(() => controller.abort(), 25000);
 
   try {
     const upstreamRes = await fetch(upstreamUrl, {
